@@ -16,6 +16,36 @@ let category = 'Todos';
 let cart = {};
 let favorites = new Set();
 let favoritesOnly = false;
+let requests = [];
+try {
+  const saved = JSON.parse(localStorage.getItem('nova-requests') || '[]');
+  if (Array.isArray(saved)) requests = saved.filter(r => r && typeof r.reference === 'string' && Array.isArray(r.items));
+} catch {}
+function saveRequests() {
+  localStorage.setItem('nova-requests', JSON.stringify(requests.slice(0, 30)));
+}
+function requestHistory() {
+  const body = modal('Mis solicitudes');
+  body.append(el('p', 'Historial guardado solo en este navegador. No confirma pagos ni entregas.', 'muted'));
+  if (!requests.length) { body.append(el('p', 'Todavía no tienes solicitudes guardadas.', 'empty')); return; }
+  for (const request of requests) {
+    const row = el('div', undefined, 'historyRow');
+    row.append(el('strong', request.reference), el('p', new Date(request.date).toLocaleString('es-DO'), 'muted'));
+    for (const item of request.items) row.append(el('p', item.quantity + ' × ' + item.title));
+    row.append(el('p', 'Total estimado ' + money(request.total), 'price'), el('p', 'Preparada para WhatsApp', 'muted'));
+    if (/^[1-9][0-9]{7,14}$/.test(business.whatsapp)) {
+      const link = el('a', 'Consultar por WhatsApp', 'payLink');
+      const items = request.items.map(i => i.quantity + ' × ' + i.title).join('\n');
+      link.href = 'https://wa.me/' + business.whatsapp + '?text=' + encodeURIComponent('Hola, consulto la solicitud ' + request.reference + '\n' + items);
+      row.append(link);
+    }
+    row.append(btn('Eliminar del historial', () => {
+      if (!confirm('¿Eliminar esta solicitud del historial del navegador?')) return;
+      requests = requests.filter(r => r.reference !== request.reference); saveRequests(); requestHistory();
+    }, 'mini'));
+    body.append(row);
+  }
+}
 try {
   const saved = JSON.parse(localStorage.getItem('nova-favorites') || '[]');
   if (Array.isArray(saved)) favorites = new Set(saved.filter(id => products.some(p => p.id === id)));
@@ -161,13 +191,22 @@ function cartView() {
       event.preventDefault();
       const data = new FormData(form);
       const abroad = data.get('destination') === 'Exterior';
+      const reference = 'NC-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
       const orderSummary = abroad ? summary.replace('\nMétodo: pago en la entrega', '\nPago y envío por confirmar') : summary;
-      const message = (abroad ? 'Hola, quiero consultar este pedido internacional en NOVA CARE RD V2.' : 'Hola, quiero solicitar este pedido en NOVA CARE RD V2.') + '\n\n' + orderSummary +
+      const message = (abroad ? 'Hola, quiero consultar este pedido internacional en NOVA CARE RD V2.' : 'Hola, quiero solicitar este pedido en NOVA CARE RD V2.') + '\nReferencia: ' + reference + '\n\n' + orderSummary +
         '\nDestino: ' + (abroad ? data.get('country') : 'República Dominicana') +
         '\nNombre: ' + data.get('customer') + '\nDirección o ciudad: ' + data.get('address') +
         (data.get('notes') ? '\nNotas: ' + data.get('notes') : '') + '\nPor favor, confirmen disponibilidad y entrega.';
       const link = el('a', 'Abrir WhatsApp para enviar', 'payLink');
       link.href = 'https://wa.me/' + business.whatsapp + '?text=' + encodeURIComponent(message);
+      let savedReference = '';
+      link.addEventListener('click', () => {
+        if (savedReference) return;
+        savedReference = reference;
+        requests.unshift({ reference: savedReference, date: new Date().toISOString(),
+          items: entries.map(({p,quantity}) => ({ title: p.title, quantity })), total });
+        requests = requests.slice(0, 30); saveRequests();
+      });
       result.replaceChildren(link, el('p', 'Revisa el mensaje en WhatsApp antes de enviarlo.', 'muted'));
     });
     form.addEventListener('input', () => result.replaceChildren());
@@ -177,6 +216,7 @@ function cartView() {
 }
 $('close').addEventListener('click', () => $('dialog').close());
 $('cartButton').addEventListener('click', cartView);
+$('historyButton').addEventListener('click', requestHistory);
 $('favoritesButton').addEventListener('click', () => {
   favoritesOnly = !favoritesOnly;
   if (favoritesOnly) { category = 'Todos'; $('search').value = ''; chips(); }

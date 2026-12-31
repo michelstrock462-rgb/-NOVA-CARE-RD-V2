@@ -31,3 +31,4 @@
 .favoriteToggle[aria-pressed=true],#favoritesButton[aria-pressed=true]{background:#fff0e8;border-color:#e4805c;color:#963b20}
 .logo{background:linear-gradient(145deg,#1764dc 55%,#f2764b 100%)}
 .card:hover{border-color:#f0a184}
+.historyRow{display:grid;gap:8px;padding:16px 0;border-bottom:1px solid #dce4ef}.historyRow .mini{justify-self:start}

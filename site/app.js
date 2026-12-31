@@ -5,6 +5,9 @@ if (/^[1-9][0-9]{7,14}$/.test(business.whatsapp)) {
   const contact = $('whatsappContact');
   contact.href = 'https://wa.me/' + business.whatsapp + '?text=' + encodeURIComponent('Hola, quiero consultar sobre NOVA CARE RD V2.');
   contact.hidden = false;
+  const international = $('internationalContact');
+  international.href = 'https://wa.me/' + business.whatsapp + '?text=' + encodeURIComponent('Hola, quiero consultar una compra fuera de República Dominicana. ¿Qué opciones de entrega tienen?');
+  international.hidden = false;
 }
 const money = n => new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' }).format(n);
 const limit = p => p.stock == null ? 1 : p.stock;
@@ -130,8 +133,26 @@ function cartView() {
       wrapper.append(input); form.append(wrapper);
       return input;
     }
+    const destinationLabel = el('label', 'Destino');
+    const destination = el('select'); destination.name = 'destination';
+    for (const [value, label] of [['RD','República Dominicana'], ['Exterior','Fuera de República Dominicana']]) {
+      const option = el('option', label); option.value = value; destination.append(option);
+    }
+    destinationLabel.append(destination); form.append(destinationLabel);
+    const country = addField('País de destino (si es fuera de RD)', 'country', false, false, 80);
+    country.parentElement.hidden = true;
+    const destinationNote = el('p', '', 'muted'); form.append(destinationNote);
+    destination.addEventListener('change', () => {
+      const abroad = destination.value === 'Exterior';
+      country.parentElement.hidden = !abroad; country.required = abroad;
+      destinationNote.textContent = abroad ? 'El vendedor debe confirmar disponibilidad, envío y total antes del pago.' : '';
+    });
     addField('Nombre para la entrega', 'customer', true, false, 80);
-    addField('Dirección y ciudad', 'address', true, true, 250);
+    const address = addField('Dirección y ciudad', 'address', true, true, 250);
+    destination.addEventListener('change', () => {
+      address.required = destination.value === 'RD';
+      address.parentElement.firstChild.textContent = destination.value === 'RD' ? 'Dirección y ciudad' : 'Ciudad o zona (opcional)';
+    });
     addField('Notas de entrega (opcional)', 'notes', false, true, 300);
     const prepare = el('button', 'Preparar mensaje de WhatsApp', 'primary'); prepare.type = 'submit';
     const result = el('div');
@@ -139,8 +160,11 @@ function cartView() {
     form.addEventListener('submit', event => {
       event.preventDefault();
       const data = new FormData(form);
-      const message = 'Hola, quiero solicitar este pedido en NOVA CARE RD V2.\n\n' + summary +
-        '\nNombre: ' + data.get('customer') + '\nDirección: ' + data.get('address') +
+      const abroad = data.get('destination') === 'Exterior';
+      const orderSummary = abroad ? summary.replace('\nMétodo: pago en la entrega', '\nPago y envío por confirmar') : summary;
+      const message = (abroad ? 'Hola, quiero consultar este pedido internacional en NOVA CARE RD V2.' : 'Hola, quiero solicitar este pedido en NOVA CARE RD V2.') + '\n\n' + orderSummary +
+        '\nDestino: ' + (abroad ? data.get('country') : 'República Dominicana') +
+        '\nNombre: ' + data.get('customer') + '\nDirección o ciudad: ' + data.get('address') +
         (data.get('notes') ? '\nNotas: ' + data.get('notes') : '') + '\nPor favor, confirmen disponibilidad y entrega.';
       const link = el('a', 'Abrir WhatsApp para enviar', 'payLink');
       link.href = 'https://wa.me/' + business.whatsapp + '?text=' + encodeURIComponent(message);

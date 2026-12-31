@@ -1,6 +1,11 @@
 import { products, categories } from './products.js';
 import { business } from './settings.js';
 const $ = id => document.getElementById(id);
+if (/^[1-9][0-9]{7,14}$/.test(business.whatsapp)) {
+  const contact = $('whatsappContact');
+  contact.href = 'https://wa.me/' + business.whatsapp + '?text=' + encodeURIComponent('Hola, quiero consultar sobre NOVA CARE RD V2.');
+  contact.hidden = false;
+}
 const money = n => new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' }).format(n);
 const limit = p => p.stock == null ? 1 : p.stock;
 let category = 'Todos';

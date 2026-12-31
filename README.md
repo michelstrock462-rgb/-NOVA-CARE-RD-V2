@@ -34,3 +34,7 @@ Esta versión es una demostración local. El panel de gestión y los pedidos son
 - `catalog.js` contiene los datos iniciales, categorías y cálculos.
 - `public/` contiene la interfaz y las ilustraciones.
 - `test/` contiene las pruebas automatizadas.
+
+## Vista pública
+
+La carpeta `site/` contiene un catálogo estático de demostración para alojamiento web. Incluye búsqueda, filtros y carrito guardado en el navegador. No recibe pedidos ni procesa pagos y no comparte los datos de la aplicación local. Los productos de muestra se editan en `site/products.js`.

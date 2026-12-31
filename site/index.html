@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NOVA CARE RD V2 · Mercado dominicano</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./"><span class="logo">N</span><span>NOVA CARE <small>RD · MERCADO</small></span></a>
+    <button id="cartButton" class="primary">Carrito <span id="count">0</span></button>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="eyebrow">MERCADO DOMINICANO</div>
+      <h1>Encuentra tu próximo favorito.</h1>
+      <p>Explora productos de vendedores locales en un solo lugar.</p>
+      <label class="search"><span>Buscar</span><input id="search" type="search" placeholder="Producto, ciudad o vendedor"></label>
+    </section>
+    <section class="catalog">
+      <div class="sectionTitle"><div><div class="eyebrow">EXPLORAR</div><h2>Productos</h2></div><span id="results"></span></div>
+      <div id="categories" class="chips"></div>
+      <div class="sort"><label>Ordenar <select id="sort"><option value="new">Recientes</option><option value="low">Menor precio</option><option value="high">Mayor precio</option></select></label></div>
+      <div id="products" class="grid"></div>
+    </section>
+  </main>
+  <dialog id="dialog"><div class="dialogTop"><h2 id="dialogTitle"></h2><button id="close">Cerrar</button></div><div id="dialogBody"></div></dialog>
+  <footer>NOVA CARE RD V2 · Catálogo de demostración. Los pedidos y pagos aún no están habilitados en línea.</footer>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

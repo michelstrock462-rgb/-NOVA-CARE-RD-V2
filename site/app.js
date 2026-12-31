@@ -11,6 +11,17 @@ const limit = p => p.stock == null ? 1 : p.stock;
 const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 let category = 'Todos';
 let cart = {};
+let favorites = new Set();
+let favoritesOnly = false;
+try {
+  const saved = JSON.parse(localStorage.getItem('nova-favorites') || '[]');
+  if (Array.isArray(saved)) favorites = new Set(saved.filter(id => products.some(p => p.id === id)));
+} catch {}
+function saveFavorites() {
+  localStorage.setItem('nova-favorites', JSON.stringify([...favorites]));
+  $('favoriteCount').textContent = favorites.size;
+  $('favoritesButton').setAttribute('aria-pressed', String(favoritesOnly));
+}
 try { cart = JSON.parse(localStorage.getItem('nova-preview-cart') || '{}'); } catch {}
 if (!cart || typeof cart !== 'object' || Array.isArray(cart)) cart = {};
 for (const [id, qty] of Object.entries(cart)) {
@@ -47,7 +58,7 @@ function chips() {
 }
 function render() {
   const query = normalize($('search').value);
-  const list = products.filter(p => (category === 'Todos' || p.category === category) && normalize([p.title,p.city,p.seller,p.description,p.category].join(' ')).includes(query));
+  const list = products.filter(p => (!favoritesOnly || favorites.has(p.id)) && (category === 'Todos' || p.category === category) && normalize([p.title,p.city,p.seller,p.description,p.category].join(' ')).includes(query));
   if ($('sort').value === 'low') list.sort((a,b) => a.price-b.price);
   if ($('sort').value === 'high') list.sort((a,b) => b.price-a.price);
   $('results').textContent = list.length + ' productos';
@@ -55,10 +66,16 @@ function render() {
     const card = el('article', undefined, 'card');
     const image = el('img'); image.src = '.' + p.image; image.alt = p.title;
     const body = el('div', undefined, 'cardBody');
-    body.append(el('div',p.category,'tag'), el('h3',p.title), el('div',money(p.price),'price'), el('div',p.city + ' · ' + p.seller,'muted'), btn('Ver producto', () => details(p), 'primary'));
+    const favorite = btn(favorites.has(p.id) ? '★ Guardado' : '☆ Guardar', () => {
+      if (favorites.has(p.id)) favorites.delete(p.id); else favorites.add(p.id);
+      saveFavorites(); render();
+    }, 'favoriteToggle');
+    favorite.setAttribute('aria-pressed', String(favorites.has(p.id)));
+    favorite.setAttribute('aria-label', (favorites.has(p.id) ? 'Quitar de favoritos: ' : 'Guardar en favoritos: ') + p.title);
+    body.append(el('div',p.category,'tag'), el('h3',p.title), el('div',money(p.price),'price'), el('div',p.city + ' · ' + p.seller,'muted'), favorite, btn('Ver producto', () => details(p), 'primary'));
     card.append(image,body); return card;
   });
-  $('products').replaceChildren(...(cards.length ? cards : [el('p','No hay resultados.','empty')]));
+  $('products').replaceChildren(...(cards.length ? cards : [el('p',favoritesOnly ? 'No hay favoritos para estos filtros.' : 'No hay resultados.','empty')]));
 }
 function details(p) {
   const body = modal(p.title);
@@ -132,6 +149,12 @@ function cartView() {
 }
 $('close').addEventListener('click', () => $('dialog').close());
 $('cartButton').addEventListener('click', cartView);
+$('favoritesButton').addEventListener('click', () => {
+  favoritesOnly = !favoritesOnly;
+  if (favoritesOnly) { category = 'Todos'; $('search').value = ''; chips(); }
+  saveFavorites(); render();
+  $('results').textContent += favoritesOnly ? ' · Favoritos' : '';
+});
 $('search').addEventListener('input', render);
 $('sort').addEventListener('change', render);
-save(); chips(); render();
+save(); saveFavorites(); chips(); render();

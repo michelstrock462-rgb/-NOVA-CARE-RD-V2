@@ -3,3 +3,20 @@
 [hidden]{display:none!important}
 [hidden]{display:none!important}.favoriteToggle{background:#f2f6ef;color:#255741;align-self:flex-start;font-size:.85rem;padding:.35rem .7rem}.favoriteToggle[aria-pressed=true],#favoritesButton[aria-pressed=true]{background:#d9ebdd;border-color:#55836a}.card button{margin-top:0}.card .primary{margin-top:auto}.actions{align-items:center;flex-wrap:wrap}.actions .payLink{padding:.65rem 1rem}
  .card{background:#fff;border-color:#dfe4e8;box-shadow:0 3px 12px #263a3810}.card img{background:#eef1f4}.cardBody .tag{color:#526577}
+/* Bright storefront and neutral product backgrounds */
+:root{color:#182335;background:#f5f7fb}
+.top{background:#fff;border-color:#e1e7f0}
+.brand{color:#163e83}.brand small{color:#526781}
+.logo,.primary,.chips .active{background:#1764dc;border-color:#1764dc;color:#fff}
+.primary:hover,.payLink:hover{background:#124dad}
+.hero{background:linear-gradient(110deg,#eaf4ff,#fff 78%);border:1px solid #d9e9ff}
+.hero p,.muted,#results,.sort,footer{color:#52647b}
+.eyebrow{color:#1759b8}
+.search{border-color:#cdddf0;box-shadow:0 4px 14px #1b56a312}
+.search span,.price{color:#1459b8}
+.card{background:#fff;border:1px solid #dce4ef;box-shadow:0 3px 12px #173f7012}
+.card img{background:#fff;object-fit:contain;border-bottom:1px solid #edf1f6}
+.cardBody .tag{color:#1764dc}
+.payLink{background:#1764dc;color:white}
+.favoriteToggle{background:#f0f6ff;color:#164c99}
+.favoriteToggle[aria-pressed=true],#favoritesButton[aria-pressed=true]{background:#dfedff;border-color:#76a4e3}

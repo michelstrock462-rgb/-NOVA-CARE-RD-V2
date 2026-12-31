@@ -3,6 +3,38 @@ import { business } from './settings.js';
 const $ = id => document.getElementById(id);
 let sellerProducts = [];
 let productStore;
+let sellerProfile = null;
+try {
+  const savedProfile = JSON.parse(localStorage.getItem('nova-seller-profile') || 'null');
+  if (savedProfile && typeof savedProfile.name === 'string' && typeof savedProfile.city === 'string') sellerProfile = savedProfile;
+} catch {}
+function profileView() {
+  const body = modal(sellerProfile ? 'Perfil de vendedor' : 'Crear perfil de vendedor');
+  body.append(el('p', 'Este perfil se guarda en este navegador. Aún no es una cuenta con inicio de sesión.', 'muted'));
+  const form = el('form', undefined, 'stack');
+  function profileField(label, value, max) {
+    const wrap = el('label', label);
+    const input = el('input'); input.required = true; input.maxLength = max; input.value = value || '';
+    wrap.append(input); form.append(wrap); return input;
+  }
+  const name = profileField('Nombre del vendedor o negocio', sellerProfile?.name, 80);
+  const city = profileField('Ciudad', sellerProfile?.city, 80);
+  const saveButton = el('button', 'Guardar perfil', 'primary'); saveButton.type = 'submit';
+  const status = el('p', '', 'muted');
+  form.append(saveButton, status);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const profile = { name: name.value.trim(), city: city.value.trim() };
+    if (!profile.name || !profile.city) { status.textContent = 'Completa el nombre y la ciudad.'; return; }
+    try {
+      localStorage.setItem('nova-seller-profile', JSON.stringify(profile));
+      sellerProfile = profile;
+      status.textContent = 'Perfil guardado en este navegador.';
+      body.append(btn('Mis productos', sellerView, 'primary'));
+    } catch { status.textContent = 'No se pudo guardar el perfil.'; }
+  });
+  body.append(form);
+}
 function openProductStore() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('nova-care-products', 1);
@@ -104,7 +136,7 @@ function productEditor(existing) {
   for (const c of categories) { const option = el('option', c); option.value = c; categoryInput.append(option); }
   if (existing) categoryInput.value = existing.category;
   field('Categoría', categoryInput);
-  const city = input('Ciudad', existing?.city, 80);
+  const city = input('Ciudad', existing?.city || sellerProfile?.city, 80);
   const description = el('textarea'); description.required = true; description.maxLength = 1000; description.value = existing?.description || '';
   field('Descripción', description);
   const submit = el('button', 'Guardar producto', 'primary'); submit.type = 'submit';
@@ -117,7 +149,7 @@ function productEditor(existing) {
       if (!title.value.trim() || !city.value.trim() || !description.value.trim()) throw new Error('Completa los datos del producto.');
       const p = { id: existing?.id || 'local-' + crypto.randomUUID(), title: title.value.trim(), price: Number(price.value),
         stock: Number(stock.value), category: categoryInput.value, city: city.value.trim(), description: description.value.trim(),
-        seller: 'NOVA CARE RD V2', photo: photoData };
+        seller: sellerProfile?.name || 'NOVA CARE RD V2', photo: photoData };
       await productTransaction('readwrite', store => store.put(p));
       sellerProducts = [p, ...sellerProducts.filter(item => item.id !== p.id)];
       category = 'Todos'; favoritesOnly = false; $('search').value = ''; saveFavorites(); chips(); render(); sellerView();
@@ -343,6 +375,7 @@ $('close').addEventListener('click', () => $('dialog').close());
 $('cartButton').addEventListener('click', cartView);
 $('historyButton').addEventListener('click', requestHistory);
 $('sellerButton').addEventListener('click', sellerView);
+$('profileButton').addEventListener('click', profileView);
 $('favoritesButton').addEventListener('click', () => {
   favoritesOnly = !favoritesOnly;
   if (favoritesOnly) { category = 'Todos'; $('search').value = ''; chips(); }

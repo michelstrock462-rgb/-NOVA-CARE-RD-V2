@@ -2,3 +2,4 @@
  .payLink{display:block;text-align:center;text-decoration:none;background:#175b45;color:white;border-radius:10px;padding:.7rem 1rem;font-weight:700}.payLink:hover{background:#104533}
 [hidden]{display:none!important}
 [hidden]{display:none!important}.favoriteToggle{background:#f2f6ef;color:#255741;align-self:flex-start;font-size:.85rem;padding:.35rem .7rem}.favoriteToggle[aria-pressed=true],#favoritesButton[aria-pressed=true]{background:#d9ebdd;border-color:#55836a}.card button{margin-top:0}.card .primary{margin-top:auto}.actions{align-items:center;flex-wrap:wrap}.actions .payLink{padding:.65rem 1rem}
+ .card{background:#fff;border-color:#dfe4e8;box-shadow:0 3px 12px #263a3810}.card img{background:#eef1f4}.cardBody .tag{color:#526577}

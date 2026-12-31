@@ -8,9 +8,16 @@ if (/^[1-9][0-9]{7,14}$/.test(business.whatsapp)) {
 }
 const money = n => new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' }).format(n);
 const limit = p => p.stock == null ? 1 : p.stock;
+const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 let category = 'Todos';
 let cart = {};
 try { cart = JSON.parse(localStorage.getItem('nova-preview-cart') || '{}'); } catch {}
+if (!cart || typeof cart !== 'object' || Array.isArray(cart)) cart = {};
+for (const [id, qty] of Object.entries(cart)) {
+  const product = products.find(p => p.id === id);
+  if (!product || !Number.isInteger(qty) || qty < 1 || limit(product) < 1) delete cart[id];
+  else cart[id] = Math.min(qty, limit(product));
+}
 function el(tag, text, cls) {
   const n = document.createElement(tag);
   if (text !== undefined) n.textContent = text;
@@ -39,8 +46,8 @@ function chips() {
   }));
 }
 function render() {
-  const query = $('search').value.toLowerCase().trim();
-  const list = products.filter(p => (category === 'Todos' || p.category === category) && [p.title,p.city,p.seller].join(' ').toLowerCase().includes(query));
+  const query = normalize($('search').value);
+  const list = products.filter(p => (category === 'Todos' || p.category === category) && normalize([p.title,p.city,p.seller,p.description,p.category].join(' ')).includes(query));
   if ($('sort').value === 'low') list.sort((a,b) => a.price-b.price);
   if ($('sort').value === 'high') list.sort((a,b) => b.price-a.price);
   $('results').textContent = list.length + ' productos';
@@ -61,6 +68,7 @@ function details(p) {
     cart[p.id] = Math.min((cart[p.id] || 0)+1, limit(p));
     save(); cartView();
   }, 'primary');
+  if (limit(p) < 1) add.disabled = true;
   box.append(image,el('div',money(p.price),'price'),el('p',p.description),add);
   if (p.stock == null) box.append(el('p','Disponibilidad por confirmar. Ilustración de referencia.','muted'));
   for (const [label, url] of [['Pagar con PayPal', p.paypalLink || p.paymentLink], ['Pagar con tarjeta', p.cardLink]]) {
@@ -83,7 +91,7 @@ function cartView() {
     line.append(el('strong',p.title),controls); body.append(line);
   }
   body.append(el('div','Total ' + money(total),'price'));
-  body.append(el('p','Pago en la entrega · Resumen de pedido','muted'));
+  body.append(el('p','Pago en la entrega · Solicitud de pedido','muted'));
   const summary = entries.map(({p,quantity}) => quantity + ' × ' + p.title + ' — ' + money(p.price*quantity)).join('\n') + '\nTotal: ' + money(total) + '\nMétodo: pago en la entrega';
   const text = el('textarea'); text.readOnly = true; text.value = summary;
   text.setAttribute('aria-label', 'Resumen del pedido'); text.style.width = '100%'; text.style.minHeight = '130px';
@@ -92,11 +100,34 @@ function cartView() {
     const a = el('a'); a.href = url; a.download = 'nova-care-pedido.txt'; a.click();
     URL.revokeObjectURL(url);
   }, 'primary');
-  body.append(text, download, el('p','Comparte el resumen con el vendedor para confirmar disponibilidad y entrega. Este sitio todavía no envía pedidos.','muted'));
+  body.append(text, download, el('p','Confirma disponibilidad y entrega con el vendedor.','muted'));
   if (/^[1-9][0-9]{7,14}$/.test(business.whatsapp)) {
-    const link = el('a', 'Enviar resumen por WhatsApp', 'payLink');
-    link.href = 'https://wa.me/' + business.whatsapp + '?text=' + encodeURIComponent(summary);
-    body.append(link);
+    const form = el('form', undefined, 'stack');
+    function addField(label, name, required, multiline, max) {
+      const wrapper = el('label', label);
+      const input = el(multiline ? 'textarea' : 'input');
+      input.name = name; input.required = required; input.maxLength = max;
+      wrapper.append(input); form.append(wrapper);
+      return input;
+    }
+    addField('Nombre para la entrega', 'customer', true, false, 80);
+    addField('Dirección y ciudad', 'address', true, true, 250);
+    addField('Notas de entrega (opcional)', 'notes', false, true, 300);
+    const prepare = el('button', 'Preparar mensaje de WhatsApp', 'primary'); prepare.type = 'submit';
+    const result = el('div');
+    form.append(prepare, result);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const message = 'Hola, quiero solicitar este pedido en NOVA CARE RD V2.\n\n' + summary +
+        '\nNombre: ' + data.get('customer') + '\nDirección: ' + data.get('address') +
+        (data.get('notes') ? '\nNotas: ' + data.get('notes') : '') + '\nPor favor, confirmen disponibilidad y entrega.';
+      const link = el('a', 'Abrir WhatsApp para enviar', 'payLink');
+      link.href = 'https://wa.me/' + business.whatsapp + '?text=' + encodeURIComponent(message);
+      result.replaceChildren(link, el('p', 'Revisa el mensaje en WhatsApp antes de enviarlo.', 'muted'));
+    });
+    form.addEventListener('input', () => result.replaceChildren());
+    body.append(form);
   }
 }
 $('close').addEventListener('click', () => $('dialog').close());

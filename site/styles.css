@@ -24,3 +24,10 @@
 .guestCheckout summary{cursor:pointer;font-weight:750;color:#1459b8}
 .guestCheckout form{margin-top:12px}
 .internationalContact{display:inline-block;margin-top:14px;color:#1459b8;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.hero{border-left:5px solid #f2764b}
+.hero .eyebrow{color:#b64220}
+.hero .internationalContact:hover,.internationalContact:hover{color:#a63a1a}
+.chips button:hover,.favoriteToggle:hover{background:#fff0e8;border-color:#ef916d;color:#963b20}
+.favoriteToggle[aria-pressed=true],#favoritesButton[aria-pressed=true]{background:#fff0e8;border-color:#e4805c;color:#963b20}
+.logo{background:linear-gradient(145deg,#1764dc 55%,#f2764b 100%)}
+.card:hover{border-color:#f0a184}

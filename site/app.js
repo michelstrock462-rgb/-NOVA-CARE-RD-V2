@@ -1,6 +1,131 @@
 import { products, categories } from './products.js';
 import { business } from './settings.js';
 const $ = id => document.getElementById(id);
+let sellerProducts = [];
+let productStore;
+function openProductStore() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('nova-care-products', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('products', { keyPath: 'id' });
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+function productTransaction(mode, action) {
+  return new Promise((resolve, reject) => {
+    if (!productStore) { reject(new Error('No se pudo abrir el almacenamiento.')); return; }
+    const transaction = productStore.transaction('products', mode);
+    const request = action(transaction.objectStore('products'));
+    transaction.oncomplete = () => resolve(request.result);
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error || new Error('Operación cancelada.'));
+  });
+}
+try {
+  productStore = await openProductStore();
+  sellerProducts = await productTransaction('readonly', store => store.getAll());
+} catch {}
+function allProducts() { return [...sellerProducts, ...products]; }
+function imageSource(product) { return product.photo || '.' + product.image; }
+async function readPhoto(file) {
+  if (!file || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Elige una foto JPG, PNG o WebP.');
+  if (file.size > 20 * 1024 * 1024) throw new Error('La foto debe pesar menos de 20 MB.');
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#ffffff'; context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.85);
+  } finally { bitmap.close(); }
+}
+function exportProduct(product) {
+  const blob = new Blob([JSON.stringify(product, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a'); link.href = url; link.download = product.id + '.json'; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function sellerView() {
+  const body = modal('Mis productos');
+  body.append(el('p', 'Agrega fotos desde tu galería. Los productos se guardan en este dispositivo y aparecen en su catálogo. Para compartirlos con todos, exporta el producto y envíalo al administrador.', 'muted'));
+  body.append(btn('＋ Agregar producto', () => productEditor(), 'primary'));
+  if (!sellerProducts.length) body.append(el('p', 'Todavía no has agregado productos.', 'empty'));
+  for (const p of sellerProducts) {
+    const row = el('div', undefined, 'historyRow');
+    const photo = el('img'); photo.src = p.photo; photo.alt = p.title; photo.style.width = '90px';
+    row.append(photo, el('strong', p.title), el('p', money(p.price), 'price'),
+      btn('Editar', () => productEditor(p), 'mini'),
+      btn('Exportar para publicar', () => exportProduct(p), 'mini'),
+      btn('Eliminar', async () => {
+        if (!confirm('¿Eliminar este producto de este dispositivo?')) return;
+        try {
+          await productTransaction('readwrite', store => store.delete(p.id));
+          sellerProducts = sellerProducts.filter(item => item.id !== p.id);
+          delete cart[p.id]; favorites.delete(p.id); save(); saveFavorites(); render(); sellerView();
+        } catch { row.append(el('p', 'No se pudo eliminar.')); }
+      }, 'mini'));
+    body.append(row);
+  }
+}
+function productEditor(existing) {
+  const body = modal(existing ? 'Editar producto' : 'Agregar producto');
+  const form = el('form', undefined, 'stack');
+  function field(label, input) {
+    const wrap = el('label', label); wrap.append(input); form.append(wrap); return input;
+  }
+  function input(label, value, max, type = 'text') {
+    const node = el('input'); node.type = type; node.value = value ?? ''; node.required = true; node.maxLength = max;
+    return field(label, node);
+  }
+  const photo = el('input'); photo.type = 'file'; photo.accept = 'image/jpeg,image/png,image/webp'; photo.required = !existing;
+  field('Elegir foto de la galería', photo);
+  const preview = el('img'); preview.alt = 'Vista previa'; preview.style.width = '100%';
+  preview.hidden = !existing; if (existing) preview.src = existing.photo;
+  form.append(preview);
+  let photoData = existing?.photo || '';
+  let photoReady = Promise.resolve();
+  let photoVersion = 0;
+  const status = el('p', '', 'muted');
+  photo.addEventListener('change', () => {
+    const version = ++photoVersion;
+    photoData = ''; preview.hidden = true; status.textContent = '';
+    photoReady = readPhoto(photo.files[0]).then(data => {
+      if (version !== photoVersion) return;
+      photoData = data; preview.src = data; preview.hidden = false;
+    }).catch(error => { if (version === photoVersion) status.textContent = error.message; });
+  });
+  const title = input('Nombre del producto', existing?.title, 100);
+  const price = input('Precio en DOP', existing?.price, 12, 'number'); price.min = '0.01'; price.step = '0.01';
+  const stock = input('Cantidad disponible', existing?.stock ?? 1, 6, 'number'); stock.min = '1'; stock.max = '99999'; stock.step = '1';
+  const categoryInput = el('select');
+  for (const c of categories) { const option = el('option', c); option.value = c; categoryInput.append(option); }
+  if (existing) categoryInput.value = existing.category;
+  field('Categoría', categoryInput);
+  const city = input('Ciudad', existing?.city, 80);
+  const description = el('textarea'); description.required = true; description.maxLength = 1000; description.value = existing?.description || '';
+  field('Descripción', description);
+  const submit = el('button', 'Guardar producto', 'primary'); submit.type = 'submit';
+  form.append(submit, btn('Volver', sellerView, 'mini'), status);
+  form.addEventListener('submit', async event => {
+    event.preventDefault(); submit.disabled = true;
+    try {
+      await photoReady;
+      if (!photoData) throw new Error('Selecciona una foto válida.');
+      if (!title.value.trim() || !city.value.trim() || !description.value.trim()) throw new Error('Completa los datos del producto.');
+      const p = { id: existing?.id || 'local-' + crypto.randomUUID(), title: title.value.trim(), price: Number(price.value),
+        stock: Number(stock.value), category: categoryInput.value, city: city.value.trim(), description: description.value.trim(),
+        seller: 'NOVA CARE RD V2', photo: photoData };
+      await productTransaction('readwrite', store => store.put(p));
+      sellerProducts = [p, ...sellerProducts.filter(item => item.id !== p.id)];
+      category = 'Todos'; favoritesOnly = false; $('search').value = ''; saveFavorites(); chips(); render(); sellerView();
+    } catch (error) { status.textContent = error.message || 'No se pudo guardar el producto.'; }
+    finally { submit.disabled = false; }
+  });
+  body.append(form);
+}
 if (/^[1-9][0-9]{7,14}$/.test(business.whatsapp)) {
   const contact = $('whatsappContact');
   contact.href = 'https://wa.me/' + business.whatsapp + '?text=' + encodeURIComponent('Hola, quiero consultar sobre NOVA CARE RD V2.');
@@ -48,7 +173,7 @@ function requestHistory() {
 }
 try {
   const saved = JSON.parse(localStorage.getItem('nova-favorites') || '[]');
-  if (Array.isArray(saved)) favorites = new Set(saved.filter(id => products.some(p => p.id === id)));
+  if (Array.isArray(saved)) favorites = new Set(saved.filter(id => allProducts().some(p => p.id === id)));
 } catch {}
 function saveFavorites() {
   localStorage.setItem('nova-favorites', JSON.stringify([...favorites]));
@@ -58,7 +183,7 @@ function saveFavorites() {
 try { cart = JSON.parse(localStorage.getItem('nova-preview-cart') || '{}'); } catch {}
 if (!cart || typeof cart !== 'object' || Array.isArray(cart)) cart = {};
 for (const [id, qty] of Object.entries(cart)) {
-  const product = products.find(p => p.id === id);
+  const product = allProducts().find(p => p.id === id);
   if (!product || !Number.isInteger(qty) || qty < 1 || limit(product) < 1) delete cart[id];
   else cart[id] = Math.min(qty, limit(product));
 }
@@ -91,13 +216,13 @@ function chips() {
 }
 function render() {
   const query = normalize($('search').value);
-  const list = products.filter(p => (!favoritesOnly || favorites.has(p.id)) && (category === 'Todos' || p.category === category) && normalize([p.title,p.city,p.seller,p.description,p.category].join(' ')).includes(query));
+  const list = allProducts().filter(p => (!favoritesOnly || favorites.has(p.id)) && (category === 'Todos' || p.category === category) && normalize([p.title,p.city,p.seller,p.description,p.category].join(' ')).includes(query));
   if ($('sort').value === 'low') list.sort((a,b) => a.price-b.price);
   if ($('sort').value === 'high') list.sort((a,b) => b.price-a.price);
   $('results').textContent = list.length + ' productos';
   const cards = list.map(p => {
     const card = el('article', undefined, 'card');
-    const image = el('img'); image.src = '.' + p.image; image.alt = p.title;
+    const image = el('img'); image.src = imageSource(p); image.alt = p.title;
     const body = el('div', undefined, 'cardBody');
     const favorite = btn(favorites.has(p.id) ? '★ Guardado' : '☆ Guardar', () => {
       if (favorites.has(p.id)) favorites.delete(p.id); else favorites.add(p.id);
@@ -113,7 +238,7 @@ function render() {
 function details(p) {
   const body = modal(p.title);
   const box = el('div', undefined, 'stack');
-  const image = el('img'); image.src = '.' + p.image; image.alt = p.title; image.style.width = '100%';
+  const image = el('img'); image.src = imageSource(p); image.alt = p.title; image.style.width = '100%';
   const add = btn('Agregar al carrito', () => {
     cart[p.id] = Math.min((cart[p.id] || 0)+1, limit(p));
     save(); cartView();
@@ -130,7 +255,7 @@ function details(p) {
 }
 function cartView() {
   const body = modal('Tu carrito');
-  const entries = Object.entries(cart).map(([id,quantity]) => ({p:products.find(p => p.id === id),quantity})).filter(x => x.p && x.quantity > 0);
+  const entries = Object.entries(cart).map(([id,quantity]) => ({p:allProducts().find(p => p.id === id),quantity})).filter(x => x.p && x.quantity > 0);
   if (!entries.length) { body.append(el('p','Tu carrito está vacío.','empty')); return; }
   let total = 0;
   for (const {p,quantity} of entries) {
@@ -217,6 +342,7 @@ function cartView() {
 $('close').addEventListener('click', () => $('dialog').close());
 $('cartButton').addEventListener('click', cartView);
 $('historyButton').addEventListener('click', requestHistory);
+$('sellerButton').addEventListener('click', sellerView);
 $('favoritesButton').addEventListener('click', () => {
   favoritesOnly = !favoritesOnly;
   if (favoritesOnly) { category = 'Todos'; $('search').value = ''; chips(); }

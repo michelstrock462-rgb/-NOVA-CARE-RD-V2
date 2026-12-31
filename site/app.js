@@ -35,6 +35,27 @@ function profileView() {
   });
   body.append(form);
 }
+let selectedSeller = '';
+function publicVendors() {
+  const body = modal('Vendedores');
+  body.append(el('p', 'Vendedores del catálogo público.', 'muted'));
+  const sellers = new Map();
+  for (const product of products) {
+    if (!product.seller) continue;
+    if (!sellers.has(product.seller)) sellers.set(product.seller, []);
+    sellers.get(product.seller).push(product);
+  }
+  for (const [name, items] of sellers) {
+    const row = el('div', undefined, 'historyRow');
+    row.append(el('strong', name), el('p', [...new Set(items.map(p => p.city))].join(' · '), 'muted'),
+      el('p', items.length + ' productos'),
+      btn('Ver productos', () => {
+        selectedSeller = name; favoritesOnly = false; category = 'Todos'; $('search').value = '';
+        saveFavorites(); chips(); render(); $('dialog').close();
+      }, 'primary'));
+    body.append(row);
+  }
+}
 function openProductStore() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('nova-care-products', 1);
@@ -248,10 +269,14 @@ function chips() {
 }
 function render() {
   const query = normalize($('search').value);
-  const list = allProducts().filter(p => (!favoritesOnly || favorites.has(p.id)) && (category === 'Todos' || p.category === category) && normalize([p.title,p.city,p.seller,p.description,p.category].join(' ')).includes(query));
+  const list = allProducts().filter(p => (!selectedSeller || p.seller === selectedSeller) && (!favoritesOnly || favorites.has(p.id)) && (category === 'Todos' || p.category === category) && normalize([p.title,p.city,p.seller,p.description,p.category].join(' ')).includes(query));
   if ($('sort').value === 'low') list.sort((a,b) => a.price-b.price);
   if ($('sort').value === 'high') list.sort((a,b) => b.price-a.price);
   $('results').textContent = list.length + ' productos';
+  const sellerFilter = $('sellerFilter');
+  sellerFilter.hidden = !selectedSeller;
+  sellerFilter.replaceChildren();
+  if (selectedSeller) sellerFilter.append(el('span', 'Vendedor · ' + selectedSeller), btn('Ver todos', () => { selectedSeller = ''; render(); }, 'mini'));
   const cards = list.map(p => {
     const card = el('article', undefined, 'card');
     const image = el('img'); image.src = imageSource(p); image.alt = p.title;
@@ -376,7 +401,9 @@ $('cartButton').addEventListener('click', cartView);
 $('historyButton').addEventListener('click', requestHistory);
 $('sellerButton').addEventListener('click', sellerView);
 $('profileButton').addEventListener('click', profileView);
+$('vendorsButton').addEventListener('click', publicVendors);
 $('favoritesButton').addEventListener('click', () => {
+  selectedSeller = '';
   favoritesOnly = !favoritesOnly;
   if (favoritesOnly) { category = 'Todos'; $('search').value = ''; chips(); }
   saveFavorites(); render();

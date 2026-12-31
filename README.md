@@ -26,6 +26,8 @@ Abre http://127.0.0.1:3000 en el navegador. No hay dependencias externas que ins
 
 ## Alcance
 
+El servidor local registra nombre, teléfono, dirección y notas de entrega. El panel muestra estos datos, permite cambiar el estado de entrega y avisa de pedidos nuevos mientras está abierto el navegador. La base Supabase existente admite el valor `paypal` en su tipo de método de pago. La aplicación pública todavía no escribe pedidos en esa base.
+
 Esta versión es una demostración local. El panel de gestión y los pedidos son accesibles desde la misma aplicación local. No incluye cuentas individuales, cobros integrados, envío ni notificaciones. No debe publicarse tal cual como servicio abierto. Para operar un mercado público hacen falta cuentas y roles reales, una base de datos compartida, un proveedor de pagos si se desea cobrar en línea, gestión de imágenes y una configuración de alojamiento adecuada.
 
 ## Estructura

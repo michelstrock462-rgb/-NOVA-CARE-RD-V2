@@ -23,8 +23,9 @@ test('catalog, product management and order lifecycle', async () => {
     const created = await call('/api/products', 'POST', { title: 'Mesa', category: 'Hogar', city: 'Santiago', seller: 'Tienda', price: 100, stock: 3 });
     assert.equal(created.status, 201);
     const id = created.data.id;
+    const delivery = { deliveryPhone: '8095550100', deliveryAddress: 'Calle de prueba 1' };
     assert.equal((await call('/api/products/' + id, 'PUT', { ...created.data, price: 120 })).status, 200);
-    const order = await call('/api/orders', 'POST', { customer: 'Cliente', items: [{ id, quantity: 2 }] });
+    const order = await call('/api/orders', 'POST', { customer: 'Cliente', ...delivery, items: [{ id, quantity: 2 }] });
     assert.equal(order.status, 201);
     assert.equal(order.data.total, 240);
     assert.equal((await call('/api/products')).data.find(p => p.id === id).stock, 1);
@@ -33,9 +34,9 @@ test('catalog, product management and order lifecycle', async () => {
     assert.equal((await call('/api/orders')).data[0].status, 'Completado');
     assert.equal((await call('/api/orders/' + order.data.id, 'PATCH', { paymentStatus: 'Verificado' })).status, 200);
     assert.equal((await call('/api/orders')).data[0].paymentStatus, 'Verificado');
-    assert.equal((await call('/api/orders', 'POST', { customer: 'Cliente', paymentMethod: 'PayPal', items: [{ id: 'p1', quantity: 1 }] })).status, 400);
+    assert.equal((await call('/api/orders', 'POST', { customer: 'Cliente', ...delivery, paymentMethod: 'PayPal', items: [{ id: 'p1', quantity: 1 }] })).status, 400);
     const linked = await call('/api/products', 'POST', { title: 'Libro', category: 'Otros', city: 'Santiago', seller: 'Tienda', price: 200, stock: 2, paypalLink: 'https://example.com/pay', cardLink: 'https://example.com/card' });
-    const online = await call('/api/orders', 'POST', { customer: 'Cliente', paymentMethod: 'PayPal', items: [{ id: linked.data.id, quantity: 1 }] });
+    const online = await call('/api/orders', 'POST', { customer: 'Cliente', ...delivery, paymentMethod: 'PayPal', items: [{ id: linked.data.id, quantity: 1 }] });
     assert.equal(online.status, 201);
     assert.equal(online.data.checkoutUrl, 'https://example.com/pay');
     assert.equal(online.data.paymentStatus, 'Pendiente');

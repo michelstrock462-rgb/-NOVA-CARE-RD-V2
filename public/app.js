@@ -5,6 +5,7 @@ const money = value => new Intl.NumberFormat('es-DO', { style: 'currency', curre
 let products = [];
 let category = 'Todos';
 let cart = {};
+let knownOrders;
 try { cart = JSON.parse(localStorage.getItem('nova-cart') || '{}'); } catch { cart = {}; }
 let timer;
 function node(tag, text, cls) {
@@ -114,6 +115,10 @@ function cartView() {
   const label = node('label', 'Nombre para el pedido');
   const input = node('input'); input.required = true; input.maxLength = 80; input.name = 'customer';
   label.append(input);
+  const deliveryFields = node('div', undefined, 'stack');
+  field(deliveryFields, 'Teléfono de entrega', 'deliveryPhone', '', { type: 'tel', max: 25 });
+  field(deliveryFields, 'Dirección de entrega', 'deliveryAddress', '', { area: true, max: 300 });
+  field(deliveryFields, 'Notas de entrega', 'deliveryNotes', '', { area: true, max: 500, required: false });
   const onlineProduct = entries.length === 1 && entries[0].quantity === 1 ? entries[0].p : null;
   const paymentLabel = node('label', 'Método de pago');
   const payment = node('select');
@@ -130,11 +135,12 @@ function cartView() {
   }
   payment.addEventListener('change', describePayment); describePayment();
   const submit = node('button', 'Crear pedido', 'primary'); submit.type = 'submit';
-  form.append(node('div', 'Total ' + money(total), 'price'), label, paymentLabel, paymentNote, submit);
+  form.append(node('div', 'Total ' + money(total), 'price'), label, deliveryFields, paymentLabel, paymentNote, submit);
   form.addEventListener('submit', safe(async event => {
     event.preventDefault(); submit.disabled = true;
     try {
-      const order = await api('/api/orders', 'POST', { customer: input.value, paymentMethod: payment.value, items: entries.map(({ p, quantity }) => ({ id: p.id, quantity })) });
+      const delivery = Object.fromEntries([...deliveryFields.querySelectorAll('input,textarea')].map(el => [el.name, el.value]));
+      const order = await api('/api/orders', 'POST', { customer: input.value, ...delivery, paymentMethod: payment.value, items: entries.map(({ p, quantity }) => ({ id: p.id, quantity })) });
       cart = {}; saveCart(); await refresh();
       const result = modal('Pedido creado');
       result.append(node('p', 'Tu pedido está pendiente.'), node('p', 'Referencia: ' + order.id, 'muted'));
@@ -222,8 +228,10 @@ async function management() {
     const line = node('div', undefined, 'line');
     const info = node('div');
     info.append(node('strong', order.customer + ' · ' + money(order.total)), node('div', order.lines.map(l => l.quantity + ' × ' + l.title).join(', '), 'muted'), node('div', 'Pago: ' + (order.paymentMethod || 'Entrega') + ' · ' + (order.paymentStatus || 'Pendiente'), 'muted'));
+    if (order.deliveryAddress) info.append(node('div', order.deliveryAddress + ' · ' + order.deliveryPhone, 'muted'));
+    if (order.deliveryNotes) info.append(node('div', order.deliveryNotes, 'muted'));
     const select = node('select'); select.setAttribute('aria-label', 'Estado del pedido');
-    for (const status of ['Pendiente', 'Preparando', 'Completado']) { const opt = node('option', status); opt.value = status; select.append(opt); }
+    for (const status of ['Pendiente', 'Preparando', 'Enviado', 'Entregado', 'Cancelado', 'Completado']) { const opt = node('option', status); opt.value = status; select.append(opt); }
     select.value = order.status;
     select.addEventListener('change', safe(async () => {
       try { await api('/api/orders/' + order.id, 'PATCH', { status: select.value }); notice('Estado actualizado.'); }
@@ -243,6 +251,17 @@ async function management() {
     line.append(info, controls); body.append(line);
   }
 }
+async function checkOrders() {
+  try {
+    const orders = await api('/api/orders');
+    const pending = orders.filter(o => o.status === 'Pendiente');
+    $('orderBadge').textContent = pending.length;
+    $('orderBadge').hidden = !pending.length;
+    const ids = new Set(orders.map(o => o.id));
+    if (knownOrders && [...ids].some(id => !knownOrders.has(id))) notice('Nuevo pedido recibido.');
+    knownOrders = ids;
+  } catch {}
+}
 $('close').addEventListener('click', () => $('dialog').close());
 $('cartButton').addEventListener('click', cartView);
 $('manage').addEventListener('click', safe(management));
@@ -251,3 +270,5 @@ $('sort').addEventListener('change', renderProducts);
 renderCategories();
 saveCart();
 safe(refresh)();
+checkOrders();
+setInterval(checkOrders, 30000);

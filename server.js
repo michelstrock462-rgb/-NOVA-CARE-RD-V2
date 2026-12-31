@@ -69,6 +69,10 @@ const server = http.createServer(async (req, res) => {
       const quote = quoteCart(input.items, db.products);
       const customer = String(input.customer || '').trim();
       if (!customer || customer.length > 80) throw new Error('Escribe un nombre para el pedido.');
+      const deliveryPhone = String(input.deliveryPhone || '').trim();
+      const deliveryAddress = String(input.deliveryAddress || '').trim();
+      const deliveryNotes = String(input.deliveryNotes || '').trim();
+      if (!/^[+0-9 ()-]{7,25}$/.test(deliveryPhone) || !deliveryAddress || deliveryAddress.length > 300 || deliveryNotes.length > 500) throw new Error('Revisa el teléfono y la dirección de entrega.');
       const paymentMethod = input.paymentMethod || 'Entrega';
       if (!['Entrega', 'PayPal', 'Tarjeta'].includes(paymentMethod)) throw new Error('Método de pago inválido.');
       let checkoutUrl = '';
@@ -78,7 +82,7 @@ const server = http.createServer(async (req, res) => {
         checkoutUrl = paymentMethod === 'PayPal' ? (product.paypalLink || product.paymentLink || '') : (product.cardLink || '');
         if (!checkoutUrl) throw new Error('El vendedor no ha configurado este enlace de pago.');
       }
-      const order = { id: randomUUID(), customer, ...quote, paymentMethod, paymentStatus: 'Pendiente', checkoutUrl, createdAt: new Date().toISOString(), status: 'Pendiente' };
+      const order = { id: randomUUID(), customer, deliveryPhone, deliveryAddress, deliveryNotes, ...quote, paymentMethod, paymentStatus: 'Pendiente', checkoutUrl, createdAt: new Date().toISOString(), status: 'Pendiente' };
       const quantities = new Map(quote.lines.map(l => [l.id, l.quantity]));
       save({ products: db.products.map(p => ({ ...p, stock: p.stock - (quantities.get(p.id) || 0) })), orders: [order, ...db.orders] });
       return json(res, 201, order);
@@ -86,7 +90,7 @@ const server = http.createServer(async (req, res) => {
     const orderId = pathname.match(/^\/api\/orders\/([a-zA-Z0-9-]+)$/)?.[1];
     if (orderId && req.method === 'PATCH') {
       const input = await body(req);
-      if (input.status !== undefined && !['Pendiente', 'Preparando', 'Completado'].includes(input.status)) throw new Error('Estado inválido.');
+      if (input.status !== undefined && !['Pendiente', 'Preparando', 'Enviado', 'Entregado', 'Cancelado', 'Completado'].includes(input.status)) throw new Error('Estado inválido.');
       if (input.paymentStatus !== undefined && !['Pendiente', 'Verificado'].includes(input.paymentStatus)) throw new Error('Estado de pago inválido.');
       if (input.status === undefined && input.paymentStatus === undefined) throw new Error('No hay cambios.');
       if (!db.orders.some(o => o.id === orderId)) return json(res, 404, { error: 'Pedido no encontrado.' });

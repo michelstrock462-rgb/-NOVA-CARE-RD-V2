@@ -2,6 +2,7 @@ import { products, categories } from './products.js';
 import { business } from './settings.js';
 const $ = id => document.getElementById(id);
 const money = n => new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' }).format(n);
+const limit = p => p.stock == null ? 1 : p.stock;
 let category = 'Todos';
 let cart = {};
 try { cart = JSON.parse(localStorage.getItem('nova-preview-cart') || '{}'); } catch {}
@@ -52,13 +53,14 @@ function details(p) {
   const box = el('div', undefined, 'stack');
   const image = el('img'); image.src = '.' + p.image; image.alt = p.title; image.style.width = '100%';
   const add = btn('Agregar al carrito', () => {
-    cart[p.id] = Math.min((cart[p.id] || 0)+1, p.stock);
+    cart[p.id] = Math.min((cart[p.id] || 0)+1, limit(p));
     save(); cartView();
   }, 'primary');
   box.append(image,el('div',money(p.price),'price'),el('p',p.description),add);
+  if (p.stock == null) box.append(el('p','Disponibilidad por confirmar. Ilustración de referencia.','muted'));
   for (const [label, url] of [['Pagar con PayPal', p.paypalLink || p.paymentLink], ['Pagar con tarjeta', p.cardLink]]) {
-    if (!url || p.stock < 1) continue;
-    const link = el('a', label, 'payLink'); link.href = url;
+    if (!url || (p.stock != null && p.stock < 1)) continue;
+    const link = el('a', label + (p.paypalPrice && label === 'Pagar con PayPal' ? ' · US$' + p.paypalPrice.toFixed(2) : ''), 'payLink'); link.href = url;
     box.append(link);
   }
   body.append(box);
@@ -72,7 +74,7 @@ function cartView() {
     total += p.price*quantity;
     const line = el('div',undefined,'line');
     const controls = el('div',undefined,'row');
-    controls.append(btn('−', () => { if (--cart[p.id] <= 0) delete cart[p.id]; save(); cartView(); },'mini'),el('span',quantity),btn('+', () => { cart[p.id] = Math.min(quantity+1,p.stock); save(); cartView(); },'mini'));
+    controls.append(btn('−', () => { if (--cart[p.id] <= 0) delete cart[p.id]; save(); cartView(); },'mini'),el('span',quantity),btn('+', () => { cart[p.id] = Math.min(quantity+1,limit(p)); save(); cartView(); },'mini'));
     line.append(el('strong',p.title),controls); body.append(line);
   }
   body.append(el('div','Total ' + money(total),'price'));

@@ -1,6 +1,20 @@
 export const categories = ["Electrónica","Hogar","Moda","Vehículos","Deportes","Otros"];
 export const products = [
   {
+    "id": "computer-8gb-128",
+    "title": "Ordenador 8 GB RAM · 128 GB SSD",
+    "category": "Electrónica",
+    "price": 10000,
+    "paypalPrice": 165.75,
+    "city": "República Dominicana",
+    "stock": null,
+    "image": "/images/computer.svg",
+    "description": "Ordenador con 8 GB de RAM y almacenamiento SSD de 128 GB.",
+    "seller": "NOVA CARE RD V2",
+    "paypalLink": "https://www.paypal.com/ncp/payment/7JZHEF9Z34GFU",
+    "cardLink": ""
+  },
+  {
     "id": "p1",
     "title": "Audífonos inalámbricos",
     "category": "Electrónica",

@@ -37,6 +37,8 @@ Esta versión es una demostración local. El panel de gestión y los pedidos son
 
 ## Vista pública
 
+Los campos vacíos `paypalLink` y `cardLink` están en cada producto de `site/products.js`. El número comercial de WhatsApp se deja vacío en `site/settings.js`.
+
 La carpeta `site/` contiene un catálogo estático de demostración para alojamiento web. Incluye búsqueda, filtros y carrito guardado en el navegador. No recibe pedidos ni procesa pagos y no comparte los datos de la aplicación local. Los productos de muestra se editan en `site/products.js`.
 
 Para mostrar enlaces de pago alojados por el vendedor, añade `paypalLink` o `cardLink` al producto de `site/products.js`. Usa enlaces HTTPS públicos del proveedor correspondientes al producto y su precio. El carrito permite guardar un resumen para pago en la entrega. El vendedor debe recibirlo y confirmar el pedido por separado.

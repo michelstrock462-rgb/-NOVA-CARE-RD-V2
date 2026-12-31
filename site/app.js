@@ -1,4 +1,5 @@
 import { products, categories } from './products.js';
+import { business } from './settings.js';
 const $ = id => document.getElementById(id);
 const money = n => new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' }).format(n);
 let category = 'Todos';
@@ -85,6 +86,11 @@ function cartView() {
     URL.revokeObjectURL(url);
   }, 'primary');
   body.append(text, download, el('p','Comparte el resumen con el vendedor para confirmar disponibilidad y entrega. Este sitio todavía no envía pedidos.','muted'));
+  if (/^[1-9][0-9]{7,14}$/.test(business.whatsapp)) {
+    const link = el('a', 'Enviar resumen por WhatsApp', 'payLink');
+    link.href = 'https://wa.me/' + business.whatsapp + '?text=' + encodeURIComponent(summary);
+    body.append(link);
+  }
 }
 $('close').addEventListener('click', () => $('dialog').close());
 $('cartButton').addEventListener('click', cartView);

@@ -9,7 +9,9 @@ export const products = [
     "stock": 12,
     "image": "/images/headphones.svg",
     "description": "Audífonos Bluetooth con estuche de carga.",
-    "seller": "Audio RD"
+    "seller": "Audio RD",
+    "paypalLink": "",
+    "cardLink": ""
   },
   {
     "id": "p2",
@@ -20,7 +22,9 @@ export const products = [
     "stock": 8,
     "image": "/images/lamp.svg",
     "description": "Lámpara de luz cálida para sala o dormitorio.",
-    "seller": "Casa Norte"
+    "seller": "Casa Norte",
+    "paypalLink": "",
+    "cardLink": ""
   },
   {
     "id": "p3",
@@ -31,7 +35,9 @@ export const products = [
     "stock": 6,
     "image": "/images/shoes.svg",
     "description": "Tenis ligeros para caminar y entrenar.",
-    "seller": "Movimiento RD"
+    "seller": "Movimiento RD",
+    "paypalLink": "",
+    "cardLink": ""
   },
   {
     "id": "p4",
@@ -42,7 +48,9 @@ export const products = [
     "stock": 5,
     "image": "/images/watch.svg",
     "description": "Reloj de pulsera con correa ajustable.",
-    "seller": "Estilo Isla"
+    "seller": "Estilo Isla",
+    "paypalLink": "",
+    "cardLink": ""
   },
   {
     "id": "p5",
@@ -53,7 +61,9 @@ export const products = [
     "stock": 10,
     "image": "/images/speaker.svg",
     "description": "Bocina Bluetooth compacta para llevar.",
-    "seller": "Audio RD"
+    "seller": "Audio RD",
+    "paypalLink": "",
+    "cardLink": ""
   },
   {
     "id": "p6",
@@ -64,6 +74,8 @@ export const products = [
     "stock": 4,
     "image": "/images/chair.svg",
     "description": "Silla cómoda con altura ajustable.",
-    "seller": "Casa Norte"
+    "seller": "Casa Norte",
+    "paypalLink": "",
+    "cardLink": ""
   }
 ];

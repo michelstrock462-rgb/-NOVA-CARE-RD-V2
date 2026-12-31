@@ -20,3 +20,6 @@
 .payLink{background:#1764dc;color:white}
 .favoriteToggle{background:#f0f6ff;color:#164c99}
 .favoriteToggle[aria-pressed=true],#favoritesButton[aria-pressed=true]{background:#dfedff;border-color:#76a4e3}
+.guestCheckout{margin-top:16px;border:1px solid #dce4ef;border-radius:12px;padding:14px;background:#f8fbff}
+.guestCheckout summary{cursor:pointer;font-weight:750;color:#1459b8}
+.guestCheckout form{margin-top:12px}

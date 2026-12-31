@@ -119,6 +119,9 @@ function cartView() {
   }, 'primary');
   body.append(text, download, el('p','Confirma disponibilidad y entrega con el vendedor.','muted'));
   if (/^[1-9][0-9]{7,14}$/.test(business.whatsapp)) {
+    const guest = el('details', undefined, 'guestCheckout');
+    const guestTitle = el('summary', 'Continuar como invitado');
+    guest.append(guestTitle, el('p', 'No necesitas crear una cuenta para solicitar tu pedido.', 'muted'));
     const form = el('form', undefined, 'stack');
     function addField(label, name, required, multiline, max) {
       const wrapper = el('label', label);
@@ -144,7 +147,8 @@ function cartView() {
       result.replaceChildren(link, el('p', 'Revisa el mensaje en WhatsApp antes de enviarlo.', 'muted'));
     });
     form.addEventListener('input', () => result.replaceChildren());
-    body.append(form);
+    guest.append(form);
+    body.append(guest);
   }
 }
 $('close').addEventListener('click', () => $('dialog').close());

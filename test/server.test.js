@@ -31,6 +31,14 @@ test('catalog, product management and order lifecycle', async () => {
     assert.equal((await call('/api/orders', 'POST', { customer: 'Cliente', items: [{ id, quantity: 2 }] })).status, 400);
     assert.equal((await call('/api/orders/' + order.data.id, 'PATCH', { status: 'Completado' })).status, 200);
     assert.equal((await call('/api/orders')).data[0].status, 'Completado');
+    assert.equal((await call('/api/orders/' + order.data.id, 'PATCH', { paymentStatus: 'Verificado' })).status, 200);
+    assert.equal((await call('/api/orders')).data[0].paymentStatus, 'Verificado');
+    assert.equal((await call('/api/orders', 'POST', { customer: 'Cliente', paymentMethod: 'PayPal', items: [{ id: 'p1', quantity: 1 }] })).status, 400);
+    const linked = await call('/api/products', 'POST', { title: 'Libro', category: 'Otros', city: 'Santiago', seller: 'Tienda', price: 200, stock: 2, paypalLink: 'https://example.com/pay', cardLink: 'https://example.com/card' });
+    const online = await call('/api/orders', 'POST', { customer: 'Cliente', paymentMethod: 'PayPal', items: [{ id: linked.data.id, quantity: 1 }] });
+    assert.equal(online.status, 201);
+    assert.equal(online.data.checkoutUrl, 'https://example.com/pay');
+    assert.equal(online.data.paymentStatus, 'Pendiente');
     assert.equal((await call('/api/products/' + id, 'DELETE')).status, 200);
     assert.ok(fs.existsSync(path.join(dir, 'market.json')));
   } finally {

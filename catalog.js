@@ -23,13 +23,18 @@ export function validateProduct(input) {
   const images = ['/images/headphones.svg', '/images/lamp.svg', '/images/shoes.svg', '/images/watch.svg', '/images/speaker.svg', '/images/chair.svg'];
   const photo = typeof input.image === 'string' && input.image.length <= 2800000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(input.image);
   const image = images.includes(input.image) || photo ? input.image : images[0];
-  const paymentLink = String(input.paymentLink || '').trim();
-  if (paymentLink) {
+  function paymentUrl(value) {
+    const link = String(value || '').trim();
+    if (!link) return '';
     let url;
-    try { url = new URL(paymentLink); } catch { throw new Error('El enlace de pago no es válido.'); }
-    if (url.protocol !== 'https:' || paymentLink.length > 2000) throw new Error('Usa un enlace de pago HTTPS válido.');
+    try { url = new URL(link); } catch { throw new Error('El enlace de pago no es válido.'); }
+    if (url.protocol !== 'https:' || link.length > 2000) throw new Error('Usa un enlace de pago HTTPS válido.');
+    return link;
   }
-  return { title, category, city, seller, description, price, stock, image, paymentLink };
+  return { title, category, city, seller, description, price, stock, image,
+    paymentLink: paymentUrl(input.paymentLink),
+    paypalLink: paymentUrl(input.paypalLink),
+    cardLink: paymentUrl(input.cardLink) };
 }
 
 export function quoteCart(items, products) {

@@ -16,7 +16,8 @@ Abre http://127.0.0.1:3000 en el navegador. No hay dependencias externas que ins
 - Búsqueda, categorías, orden por precio y detalles de cada producto.
 - Carrito guardado en el navegador y registro de pedidos con cálculo de totales y actualización de existencias.
 - Panel de gestión local para crear, editar y eliminar productos, añadir fotos PNG, JPEG o WebP de hasta 2 MB y cambiar el estado de pedidos.
-- Cada producto puede incluir un enlace de pago proporcionado por el vendedor. El comprador lo abre en el sitio del proveedor. Estos pagos externos no actualizan automáticamente los pedidos ni el inventario.
+- El comprador puede elegir pagar en la entrega. Para una sola unidad de un producto, también puede elegir PayPal o tarjeta si el vendedor configuró el enlace correspondiente al precio del producto.
+- El panel permite registrar manualmente un pago verificado. El comprador continúa al sitio del proveedor para pagar. La aplicación no recibe datos de tarjetas ni confirma pagos automáticamente. El inventario se descuenta al crear el pedido, incluso si el pago queda pendiente.
 - Datos guardados en `data/market.json`, que se crea al iniciar. La variable `DATA_DIR` permite elegir otra carpeta y `PORT` permite cambiar el puerto.
 
 ## Pruebas

@@ -81,11 +81,6 @@ function details(p) {
   }, 'primary');
   add.disabled = p.stock < 1;
   box.append(add);
-  if (p.paymentLink && p.stock > 0) {
-    const link = node('a', 'Comprar en el sitio de pago', 'payLink');
-    link.href = p.paymentLink;
-    box.append(link, node('p', 'El vendedor gestiona este pago en su sitio externo. La compra se confirma allí.', 'muted'));
-  }
   body.append(box);
 }
 async function refresh() {
@@ -119,14 +114,34 @@ function cartView() {
   const label = node('label', 'Nombre para el pedido');
   const input = node('input'); input.required = true; input.maxLength = 80; input.name = 'customer';
   label.append(input);
+  const onlineProduct = entries.length === 1 && entries[0].quantity === 1 ? entries[0].p : null;
+  const paymentLabel = node('label', 'Método de pago');
+  const payment = node('select');
+  const methods = [['Entrega', 'Pagar en la entrega']];
+  if (onlineProduct && (onlineProduct.paypalLink || onlineProduct.paymentLink)) methods.push(['PayPal', 'PayPal']);
+  if (onlineProduct?.cardLink) methods.push(['Tarjeta', 'Tarjeta de crédito']);
+  for (const [value, title] of methods) {
+    const option = node('option', title); option.value = value; payment.append(option);
+  }
+  paymentLabel.append(payment);
+  const paymentNote = node('p', '', 'muted');
+  function describePayment() {
+    paymentNote.textContent = payment.value === 'Entrega' ? 'Pagarás al recibir el pedido.' : 'Después de crear el pedido abrirás la página del proveedor. El vendedor debe verificar el pago.';
+  }
+  payment.addEventListener('change', describePayment); describePayment();
   const submit = node('button', 'Crear pedido', 'primary'); submit.type = 'submit';
-  form.append(node('div', 'Total ' + money(total), 'price'), label, node('p', 'El pedido queda pendiente. No se realiza ningún cobro.', 'muted'), submit);
+  form.append(node('div', 'Total ' + money(total), 'price'), label, paymentLabel, paymentNote, submit);
   form.addEventListener('submit', safe(async event => {
     event.preventDefault(); submit.disabled = true;
     try {
-      const order = await api('/api/orders', 'POST', { customer: input.value, items: entries.map(({ p, quantity }) => ({ id: p.id, quantity })) });
+      const order = await api('/api/orders', 'POST', { customer: input.value, paymentMethod: payment.value, items: entries.map(({ p, quantity }) => ({ id: p.id, quantity })) });
       cart = {}; saveCart(); await refresh();
-      modal('Pedido creado').append(node('p', 'Tu pedido está pendiente.'), node('p', 'Referencia: ' + order.id, 'muted'));
+      const result = modal('Pedido creado');
+      result.append(node('p', 'Tu pedido está pendiente.'), node('p', 'Referencia: ' + order.id, 'muted'));
+      if (order.checkoutUrl) {
+        const link = node('a', 'Continuar al pago', 'payLink'); link.href = order.checkoutUrl;
+        result.append(link, node('p', 'Guarda la referencia del pedido antes de continuar.', 'muted'));
+      }
     } finally { submit.disabled = false; }
   }));
   body.append(form);
@@ -157,6 +172,8 @@ function productForm(p) {
   field(form, 'Vendedor', 'seller', p?.seller, { max: 80 });
   field(form, 'Descripción', 'description', p?.description, { area: true, max: 1000, required: false });
   field(form, 'Enlace de pago del vendedor (opcional)', 'paymentLink', p?.paymentLink, { type: 'url', max: 2000, required: false });
+  field(form, 'Enlace PayPal (opcional)', 'paypalLink', p?.paypalLink, { type: 'url', max: 2000, required: false });
+  field(form, 'Enlace para tarjeta (opcional)', 'cardLink', p?.cardLink, { type: 'url', max: 2000, required: false });
   field(form, 'Ilustración', 'image', p?.image || '/images/headphones.svg', { choices: pictures.map(n => ['/images/' + n + '.svg', n]) });
   const photoLabel = node('label', 'Foto propia (opcional, hasta 2 MB)');
   const photoInput = node('input');
@@ -204,7 +221,7 @@ async function management() {
   for (const order of orders) {
     const line = node('div', undefined, 'line');
     const info = node('div');
-    info.append(node('strong', order.customer + ' · ' + money(order.total)), node('div', order.lines.map(l => l.quantity + ' × ' + l.title).join(', '), 'muted'));
+    info.append(node('strong', order.customer + ' · ' + money(order.total)), node('div', order.lines.map(l => l.quantity + ' × ' + l.title).join(', '), 'muted'), node('div', 'Pago: ' + (order.paymentMethod || 'Entrega') + ' · ' + (order.paymentStatus || 'Pendiente'), 'muted'));
     const select = node('select'); select.setAttribute('aria-label', 'Estado del pedido');
     for (const status of ['Pendiente', 'Preparando', 'Completado']) { const opt = node('option', status); opt.value = status; select.append(opt); }
     select.value = order.status;
@@ -213,7 +230,17 @@ async function management() {
       catch (e) { select.value = order.status; throw e; }
       order.status = select.value;
     }));
-    line.append(info, select); body.append(line);
+    const controls = node('div', undefined, 'stack');
+    const paid = node('select'); paid.setAttribute('aria-label', 'Estado del pago');
+    for (const status of ['Pendiente', 'Verificado']) { const opt = node('option', status); opt.value = status; paid.append(opt); }
+    paid.value = order.paymentStatus || 'Pendiente';
+    paid.addEventListener('change', safe(async () => {
+      try { await api('/api/orders/' + order.id, 'PATCH', { paymentStatus: paid.value }); }
+      catch (e) { paid.value = order.paymentStatus || 'Pendiente'; throw e; }
+      order.paymentStatus = paid.value; notice('Estado de pago actualizado.');
+    }));
+    controls.append(select, paid);
+    line.append(info, controls); body.append(line);
   }
 }
 $('close').addEventListener('click', () => $('dialog').close());

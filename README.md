@@ -16,6 +16,7 @@ Abre http://127.0.0.1:3000 en el navegador. No hay dependencias externas que ins
 - Búsqueda, categorías, orden por precio y detalles de cada producto.
 - Carrito guardado en el navegador y registro de pedidos con cálculo de totales y actualización de existencias.
 - Panel de gestión local para crear, editar y eliminar productos, añadir fotos PNG, JPEG o WebP de hasta 2 MB y cambiar el estado de pedidos.
+- Cada producto puede incluir un enlace de pago proporcionado por el vendedor. El comprador lo abre en el sitio del proveedor. Estos pagos externos no actualizan automáticamente los pedidos ni el inventario.
 - Datos guardados en `data/market.json`, que se crea al iniciar. La variable `DATA_DIR` permite elegir otra carpeta y `PORT` permite cambiar el puerto.
 
 ## Pruebas
@@ -24,7 +25,7 @@ Abre http://127.0.0.1:3000 en el navegador. No hay dependencias externas que ins
 
 ## Alcance
 
-Esta versión es una demostración local. El panel de gestión y los pedidos son accesibles desde la misma aplicación local. No incluye cuentas individuales, cobros, envío ni notificaciones. No debe publicarse tal cual como servicio abierto. Para operar un mercado público hacen falta cuentas y roles reales, una base de datos compartida, un proveedor de pagos si se desea cobrar en línea, gestión de imágenes y una configuración de alojamiento adecuada.
+Esta versión es una demostración local. El panel de gestión y los pedidos son accesibles desde la misma aplicación local. No incluye cuentas individuales, cobros integrados, envío ni notificaciones. No debe publicarse tal cual como servicio abierto. Para operar un mercado público hacen falta cuentas y roles reales, una base de datos compartida, un proveedor de pagos si se desea cobrar en línea, gestión de imágenes y una configuración de alojamiento adecuada.
 
 ## Estructura
 

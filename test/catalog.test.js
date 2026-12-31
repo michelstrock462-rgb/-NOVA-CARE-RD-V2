@@ -9,6 +9,8 @@ test('validates product fields and normalizes numeric values', () => {
   assert.equal(product.stock, 0);
   assert.throws(() => validateProduct({ ...initialProducts[0], price: -1 }));
   assert.throws(() => validateProduct({ ...initialProducts[0], category: 'Otra' }));
+  assert.equal(validateProduct({ ...initialProducts[0], paymentLink: 'https://example.com/checkout' }).paymentLink, 'https://example.com/checkout');
+  assert.throws(() => validateProduct({ ...initialProducts[0], paymentLink: 'invalid' }));
 });
 test('calculates totals from catalog prices and combines duplicate lines', () => {
   const quote = quoteCart([{ id: 'p1', quantity: 1, price: 0 }, { id: 'p1', quantity: 2 }], initialProducts);

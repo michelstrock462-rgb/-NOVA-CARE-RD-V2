@@ -80,7 +80,13 @@ function details(p) {
     cart[p.id] = (cart[p.id] || 0) + 1; saveCart(); $('dialog').close(); notice('Producto agregado.');
   }, 'primary');
   add.disabled = p.stock < 1;
-  box.append(add); body.append(box);
+  box.append(add);
+  if (p.paymentLink && p.stock > 0) {
+    const link = node('a', 'Comprar en el sitio de pago', 'payLink');
+    link.href = p.paymentLink;
+    box.append(link, node('p', 'El vendedor gestiona este pago en su sitio externo. La compra se confirma allí.', 'muted'));
+  }
+  body.append(box);
 }
 async function refresh() {
   products = await api('/api/products');
@@ -150,6 +156,7 @@ function productForm(p) {
   field(form, 'Ciudad', 'city', p?.city, { max: 80 });
   field(form, 'Vendedor', 'seller', p?.seller, { max: 80 });
   field(form, 'Descripción', 'description', p?.description, { area: true, max: 1000, required: false });
+  field(form, 'Enlace de pago del vendedor (opcional)', 'paymentLink', p?.paymentLink, { type: 'url', max: 2000, required: false });
   field(form, 'Ilustración', 'image', p?.image || '/images/headphones.svg', { choices: pictures.map(n => ['/images/' + n + '.svg', n]) });
   const photoLabel = node('label', 'Foto propia (opcional, hasta 2 MB)');
   const photoInput = node('input');

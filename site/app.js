@@ -54,7 +54,13 @@ function details(p) {
     cart[p.id] = Math.min((cart[p.id] || 0)+1, p.stock);
     save(); cartView();
   }, 'primary');
-  box.append(image,el('div',money(p.price),'price'),el('p',p.description),add); body.append(box);
+  box.append(image,el('div',money(p.price),'price'),el('p',p.description),add);
+  for (const [label, url] of [['Pagar con PayPal', p.paypalLink || p.paymentLink], ['Pagar con tarjeta', p.cardLink]]) {
+    if (!url || p.stock < 1) continue;
+    const link = el('a', label, 'payLink'); link.href = url;
+    box.append(link);
+  }
+  body.append(box);
 }
 function cartView() {
   const body = modal('Tu carrito');
@@ -68,7 +74,17 @@ function cartView() {
     controls.append(btn('−', () => { if (--cart[p.id] <= 0) delete cart[p.id]; save(); cartView(); },'mini'),el('span',quantity),btn('+', () => { cart[p.id] = Math.min(quantity+1,p.stock); save(); cartView(); },'mini'));
     line.append(el('strong',p.title),controls); body.append(line);
   }
-  body.append(el('div','Total ' + money(total),'price'),el('p','Esta es una vista previa. La compra y el pago aún no están habilitados.','muted'));
+  body.append(el('div','Total ' + money(total),'price'));
+  body.append(el('p','Pago en la entrega · Resumen de pedido','muted'));
+  const summary = entries.map(({p,quantity}) => quantity + ' × ' + p.title + ' — ' + money(p.price*quantity)).join('\n') + '\nTotal: ' + money(total) + '\nMétodo: pago en la entrega';
+  const text = el('textarea'); text.readOnly = true; text.value = summary;
+  text.setAttribute('aria-label', 'Resumen del pedido'); text.style.width = '100%'; text.style.minHeight = '130px';
+  const download = btn('Guardar resumen', () => {
+    const url = URL.createObjectURL(new Blob([summary], {type:'text/plain;charset=utf-8'}));
+    const a = el('a'); a.href = url; a.download = 'nova-care-pedido.txt'; a.click();
+    URL.revokeObjectURL(url);
+  }, 'primary');
+  body.append(text, download, el('p','Comparte el resumen con el vendedor para confirmar disponibilidad y entrega. Este sitio todavía no envía pedidos.','muted'));
 }
 $('close').addEventListener('click', () => $('dialog').close());
 $('cartButton').addEventListener('click', cartView);

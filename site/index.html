@@ -15,31 +15,31 @@
     <a class="brand" href="./"><span class="logo">N</span><span>NOVA CARE <small>RD · MERCADO</small></span></a>
     <div class="actions">
       <a id="whatsappContact" class="payLink" hidden>WhatsApp</a>
-      <button id="installButton">Instalar app</button>
-      <button id="publishButton" class="primary">Publicar producto</button>
-      <button id="favoritesButton" aria-pressed="false">Favoritos <span id="favoriteCount">0</span></button>
-      <button id="historyButton">Mis solicitudes</button>
-      <button id="sellerButton">Mis productos</button>
-      <button id="profileButton">Perfil de vendedor</button>
-      <button id="vendorsButton">Vendedores</button>
-      <button id="settingsButton">Configuración</button>
-      <button id="cartButton" class="primary">Carrito <span id="count">0</span></button>
+      <button id="installButton" data-i18n>Instalar app</button>
+      <button id="publishButton" class="primary" data-i18n>Publicar producto</button>
+      <button id="favoritesButton" aria-pressed="false"><span data-i18n>Favoritos</span> <span id="favoriteCount">0</span></button>
+      <button id="historyButton" data-i18n>Mis solicitudes</button>
+      <button id="sellerButton" data-i18n>Mis productos</button>
+      <button id="profileButton" data-i18n>Perfil de vendedor</button>
+      <button id="vendorsButton" data-i18n>Vendedores</button>
+      <button id="settingsButton" data-i18n>Configuración</button>
+      <button id="cartButton" class="primary"><span data-i18n>Carrito</span> <span id="count">0</span></button>
     </div>
   </header>
   <main>
     <section class="hero">
-      <div class="eyebrow">MERCADO DOMINICANO</div>
-      <h1>Encuentra tu próximo favorito.</h1>
-      <p>Explora productos de vendedores locales en un solo lugar.</p>
-      <button id="advertiseButton" class="advertiseHero">Publicidad · Facebook, TikTok, YouTube e Instagram</button>
-      <a id="internationalContact" class="internationalContact" hidden>Consultas internacionales</a>
-      <label class="search"><span>Buscar</span><input id="search" type="search" placeholder="Producto, ciudad o vendedor"></label>
+      <div class="eyebrow" data-i18n>MERCADO DOMINICANO</div>
+      <h1 data-i18n>Encuentra tu próximo favorito.</h1>
+      <p data-i18n>Explora productos de vendedores locales en un solo lugar.</p>
+      <button id="advertiseButton" class="advertiseHero" data-i18n>Publicidad · Facebook, TikTok, YouTube e Instagram</button>
+      <a id="internationalContact" class="internationalContact" hidden data-i18n>Consultas internacionales</a>
+      <label class="search"><span data-i18n>Buscar</span><input id="search" type="search" placeholder="Producto, ciudad o vendedor"></label>
     </section>
     <section class="catalog">
-      <div class="sectionTitle"><div><div class="eyebrow">EXPLORAR</div><h2>Productos</h2></div><span id="results"></span></div>
+      <div class="sectionTitle"><div><div class="eyebrow" data-i18n>EXPLORAR</div><h2 data-i18n>Productos</h2></div><span id="results"></span></div>
       <div id="categories" class="chips"></div>
       <div id="sellerFilter" class="row" hidden></div>
-      <div class="sort"><label>Ordenar <select id="sort"><option value="new">Recientes</option><option value="low">Menor precio</option><option value="high">Mayor precio</option></select></label></div>
+      <div class="sort"><label><span data-i18n>Ordenar</span> <select id="sort"><option value="new" data-i18n>Recientes</option><option value="low" data-i18n>Menor precio</option><option value="high" data-i18n>Mayor precio</option></select></label></div>
       <div id="products" class="grid"></div>
     </section>
   </main>

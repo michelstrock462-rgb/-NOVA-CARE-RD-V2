@@ -1,12 +1,19 @@
 import { products, categories } from './products.js';
 import { business } from './settings.js';
+import { translate } from './languages.js';
 const $ = id => document.getElementById(id);
-let displaySettings = { theme: 'light', textSize: 'normal' };
+let displaySettings = { theme: 'light', textSize: 'normal', language: 'es' };
 try {
   const saved = JSON.parse(localStorage.getItem('nova-display-settings') || '{}');
   if (['light', 'dark', 'system'].includes(saved.theme)) displaySettings.theme = saved.theme;
   if (['normal', 'large'].includes(saved.textSize)) displaySettings.textSize = saved.textSize;
+  if (['es', 'ht', 'fr', 'en'].includes(saved.language)) displaySettings.language = saved.language;
 } catch {}
+const t = text => typeof text === 'string' ? translate(text, displaySettings.language) : text;
+document.documentElement.lang = displaySettings.language;
+document.querySelectorAll('[data-i18n]').forEach(node => { node.textContent = t(node.textContent); });
+$('search').placeholder = t($('search').placeholder);
+$('close').textContent = t($('close').textContent);
 function applyDisplaySettings() {
   document.documentElement.dataset.theme = displaySettings.theme;
   document.documentElement.dataset.textSize = displaySettings.textSize;
@@ -25,15 +32,18 @@ function displaySettingsView() {
   }
   const theme = selectSetting('Apariencia', [['light','Clara'],['dark','Oscura'],['system','Según el dispositivo']], displaySettings.theme);
   const size = selectSetting('Tamaño del texto', [['normal','Normal'],['large','Grande']], displaySettings.textSize);
+  const language = selectSetting('Idioma', [['es','Español'],['ht','Kreyòl ayisyen'],['fr','Français'],['en','English']], displaySettings.language);
   const saveButton = el('button', 'Guardar preferencias', 'primary'); saveButton.type = 'submit';
   const status = el('p', '', 'muted');
   form.append(saveButton, status);
   form.addEventListener('submit', event => {
     event.preventDefault();
-    displaySettings = { theme: theme.value, textSize: size.value }; applyDisplaySettings();
+    const languageChanged = language.value !== displaySettings.language;
+    displaySettings = { theme: theme.value, textSize: size.value, language: language.value }; applyDisplaySettings();
     try {
       localStorage.setItem('nova-display-settings', JSON.stringify(displaySettings));
       status.textContent = 'Preferencias guardadas en este navegador.';
+      if (languageChanged) location.reload();
     } catch { status.textContent = 'Preferencias aplicadas para esta visita.'; }
   });
   body.append(form);
@@ -362,7 +372,7 @@ for (const [id, qty] of Object.entries(cart)) {
 }
 function el(tag, text, cls) {
   const n = document.createElement(tag);
-  if (text !== undefined) n.textContent = text;
+  if (text !== undefined) n.textContent = t(text);
   if (cls) n.className = cls;
   return n;
 }
@@ -376,7 +386,7 @@ function save() {
   $('count').textContent = Object.values(cart).reduce((a,b) => a+b, 0);
 }
 function modal(title) {
-  $('dialogTitle').textContent = title;
+  $('dialogTitle').textContent = t(title);
   const body = $('dialogBody'); body.replaceChildren();
   if (!$('dialog').open) $('dialog').showModal();
   return body;

@@ -49,12 +49,35 @@ function publicVendors() {
     const row = el('div', undefined, 'historyRow');
     row.append(el('strong', name), el('p', [...new Set(items.map(p => p.city))].join(' · '), 'muted'),
       el('p', items.length + ' productos'),
-      btn('Ver productos', () => {
-        selectedSeller = name; favoritesOnly = false; category = 'Todos'; $('search').value = '';
-        saveFavorites(); chips(); render(); $('dialog').close();
+      btn('Ver perfil público', () => {
+        const hash = new URLSearchParams({ vendedor: name }).toString();
+        if (location.hash.slice(1) === hash) showPublicSeller(); else location.hash = hash;
       }, 'primary'));
     body.append(row);
   }
+}
+function showPublicSeller() {
+  const name = new URLSearchParams(location.hash.slice(1)).get('vendedor');
+  if (!name) return;
+  const items = products.filter(p => p.seller === name);
+  if (!items.length) return;
+  const body = modal('Perfil público · ' + name);
+  body.append(el('p', [...new Set(items.map(p => p.city))].join(' · '), 'muted'));
+  body.append(el('p', items.length + ' productos en el catálogo público.'));
+  const share = el('a', 'Enlace de este perfil', 'payLink');
+  share.href = location.href;
+  body.append(share);
+  for (const p of items) {
+    const row = el('div', undefined, 'historyRow');
+    const photo = el('img'); photo.src = imageSource(p); photo.alt = p.title; photo.style.width = '90px';
+    row.append(photo, el('strong', p.title), el('p', money(p.price), 'price'),
+      btn('Ver producto', () => details(p), 'mini'));
+    body.append(row);
+  }
+  body.append(btn('Ver productos del vendedor', () => {
+    selectedSeller = name; favoritesOnly = false; category = 'Todos'; $('search').value = '';
+    saveFavorites(); chips(); render(); $('dialog').close();
+  }, 'primary'));
 }
 function openProductStore() {
   return new Promise((resolve, reject) => {
@@ -412,3 +435,5 @@ $('favoritesButton').addEventListener('click', () => {
 $('search').addEventListener('input', render);
 $('sort').addEventListener('change', render);
 save(); saveFavorites(); chips(); render();
+window.addEventListener('hashchange', showPublicSeller);
+showPublicSeller();

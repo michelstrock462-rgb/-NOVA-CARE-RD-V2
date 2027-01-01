@@ -1,6 +1,26 @@
 import { products, categories } from './products.js';
 import { business } from './settings.js';
 const $ = id => document.getElementById(id);
+let installPrompt;
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault(); installPrompt = event;
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = null; $('installButton').hidden = true;
+});
+$('installButton').addEventListener('click', async () => {
+  if (installPrompt) {
+    const prompt = installPrompt; installPrompt = null;
+    await prompt.prompt(); return;
+  }
+  const body = modal('Instalar NOVA CARE');
+  body.append(el('p', 'En iPhone o iPad, abre el sitio en Safari, toca Compartir y elige Añadir a pantalla de inicio.'));
+  body.append(el('p', 'En Android o computadora, abre el menú del navegador y busca Instalar aplicación o Añadir a pantalla de inicio.'));
+});
+if (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone) $('installButton').hidden = true;
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
 let sellerProducts = [];
 let productStore;
 let sellerProfile = null;

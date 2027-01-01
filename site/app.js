@@ -11,12 +11,6 @@ try {
 } catch {}
 const t = text => typeof text === 'string' ? translate(text, displaySettings.language) : text;
 document.documentElement.lang = displaySettings.language;
-$('quickLanguage').value = displaySettings.language;
-$('quickLanguage').addEventListener('change', event => {
-  displaySettings.language = event.target.value;
-  try { localStorage.setItem('nova-display-settings', JSON.stringify(displaySettings)); } catch {}
-  location.reload();
-});
 document.querySelectorAll('[data-i18n]').forEach(node => { node.textContent = t(node.textContent); });
 $('search').placeholder = t($('search').placeholder);
 $('close').textContent = t($('close').textContent);
@@ -36,9 +30,9 @@ function displaySettingsView() {
     }
     select.value = current; wrap.append(select); form.append(wrap); return select;
   }
+  const language = selectSetting('Idioma', [['es','Español'],['ht','Kreyòl ayisyen'],['fr','Français'],['en','English']], displaySettings.language);
   const theme = selectSetting('Apariencia', [['light','Clara'],['dark','Oscura'],['system','Según el dispositivo']], displaySettings.theme);
   const size = selectSetting('Tamaño del texto', [['normal','Normal'],['large','Grande']], displaySettings.textSize);
-  const language = selectSetting('Idioma', [['es','Español'],['ht','Kreyòl ayisyen'],['fr','Français'],['en','English']], displaySettings.language);
   const saveButton = el('button', 'Guardar preferencias', 'primary'); saveButton.type = 'submit';
   const status = el('p', '', 'muted');
   form.append(saveButton, status);

@@ -538,8 +538,8 @@ $('historyButton').addEventListener('click', requestHistory);
 $('sellerButton').addEventListener('click', sellerView);
 $('publishButton').addEventListener('click', () => productEditor(undefined, true));
 $('advertiseButton').addEventListener('click', () => {
-  const body = modal('Solicitar publicidad');
-  body.append(el('p', 'Prepara una solicitud de publicidad para NOVA CARE RD V2.', 'muted'));
+  const body = modal('Publicidad y servicios de internet');
+  body.append(el('p', 'Elige el servicio que necesitas y prepara tu solicitud para WhatsApp.', 'muted'));
   const form = el('form', undefined, 'stack');
   function adField(label, multiline, max) {
     const wrap = el('label', label);
@@ -548,11 +548,19 @@ $('advertiseButton').addEventListener('click', () => {
     wrap.append(field); form.append(wrap); return field;
   }
   const name = adField('Nombre del negocio', false, 80);
-  const description = adField('¿Qué quieres anunciar?', true, 1000);
+  const serviceLabel = el('label', 'Tipo de servicio');
+  const service = el('select');
+  for (const item of ['Publicidad digital', 'Redes sociales', 'Diseño de sitios web', 'Tienda en línea',
+    'Aplicaciones móviles', 'Posicionamiento en Google', 'Correo y marketing', 'Dominio y alojamiento web',
+    'Diseño de contenido y video', 'Conectividad a internet', 'Otro servicio de internet']) {
+    const option = el('option', item); option.value = item; service.append(option);
+  }
+  serviceLabel.append(service); form.append(serviceLabel);
+  const description = adField('Describe lo que necesitas', true, 1000);
   const platforms = el('fieldset', undefined, 'adPlatforms');
-  platforms.append(el('legend', 'Plataformas para la publicidad'));
+  platforms.append(el('legend', 'Plataformas (opcional)'));
   const choices = [];
-  for (const platform of ['Facebook', 'TikTok', 'YouTube', 'Instagram', 'Google Play Store']) {
+  for (const platform of ['Facebook', 'TikTok', 'YouTube', 'Instagram', 'Google', 'WhatsApp', 'LinkedIn', 'Pinterest', 'Google Play Store']) {
     const label = el('label');
     const checkbox = el('input'); checkbox.type = 'checkbox'; checkbox.value = platform;
     label.append(checkbox, document.createTextNode(platform)); platforms.append(label); choices.push(checkbox);
@@ -566,9 +574,9 @@ $('advertiseButton').addEventListener('click', () => {
     event.preventDefault();
     if (!name.value.trim() || !description.value.trim()) return;
     const selected = choices.filter(choice => choice.checked).map(choice => choice.value);
-    if (!selected.length) { result.replaceChildren(el('p', 'Selecciona al menos una plataforma.')); return; }
-    const message = 'Hola, quiero solicitar publicidad en NOVA CARE RD V2.\nNegocio: ' +
-      name.value.trim() + '\nAnuncio: ' + description.value.trim() + '\nPlataformas: ' + selected.join(', ');
+    const message = 'Hola, quiero solicitar un servicio de internet en NOVA CARE RD V2.\nNegocio: ' +
+      name.value.trim() + '\nServicio: ' + service.value + '\nDescripción: ' + description.value.trim() +
+      (selected.length ? '\nPlataformas: ' + selected.join(', ') : '');
     if (!/^[1-9][0-9]{7,14}$/.test(business.whatsapp)) {
       result.replaceChildren(el('p', 'El contacto de WhatsApp no está disponible.')); return;
     }

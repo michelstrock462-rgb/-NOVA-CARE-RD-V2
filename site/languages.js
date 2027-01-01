@@ -61,6 +61,22 @@ const phrases = {
   'Contactar al vendedor por WhatsApp':['Kontakte vandè a sou WhatsApp','Contacter le vendeur sur WhatsApp','Contact seller on WhatsApp']
 };
 Object.assign(phrases, {
+  'Publicidad y servicios de internet':['Piblisite ak sèvis entènèt','Publicité et services internet','Advertising and internet services'],
+  'Elige el servicio que necesitas y prepara tu solicitud para WhatsApp.':['Chwazi sèvis ou bezwen an epi prepare demann ou sou WhatsApp.','Choisissez le service souhaité et préparez votre demande pour WhatsApp.','Choose a service and prepare your WhatsApp request.'],
+  'Tipo de servicio':['Kalite sèvis','Type de service','Service type'],
+  'Publicidad digital':['Piblisite dijital','Publicité numérique','Digital advertising'],
+  'Redes sociales':['Rezo sosyal','Réseaux sociaux','Social media'],
+  'Diseño de sitios web':['Kreyasyon sit entènèt','Création de sites web','Website design'],
+  'Tienda en línea':['Boutik sou entènèt','Boutique en ligne','Online store'],
+  'Aplicaciones móviles':['Aplikasyon mobil','Applications mobiles','Mobile apps'],
+  'Posicionamiento en Google':['Vizibilite sou Google','Visibilité sur Google','Google search visibility'],
+  'Correo y marketing':['Imèl ak maketing','E-mail et marketing','Email and marketing'],
+  'Dominio y alojamiento web':['Non domèn ak ebèjman sit','Domaine et hébergement web','Domain and web hosting'],
+  'Diseño de contenido y video':['Kreyasyon kontni ak videyo','Création de contenu et vidéo','Content and video design'],
+  'Conectividad a internet':['Koneksyon entènèt','Connexion internet','Internet connectivity'],
+  'Otro servicio de internet':['Lòt sèvis entènèt','Autre service internet','Other internet service'],
+  'Describe lo que necesitas':['Dekri sa ou bezwen an','Décrivez votre besoin','Describe what you need'],
+  'Plataformas (opcional)':['Platfòm (opsyonèl)','Plateformes (facultatif)','Platforms (optional)'],
   'Instalar NOVA CARE':['Enstale NOVA CARE','Installer NOVA CARE','Install NOVA CARE'],
   'En iPhone o iPad, abre el sitio en Safari, toca Compartir y elige Añadir a pantalla de inicio.':['Sou iPhone oswa iPad, ouvri sit la nan Safari, peze Pataje epi chwazi Ajoute sou ekran akèy la.','Sur iPhone ou iPad, ouvrez le site dans Safari, touchez Partager puis Ajouter à l’écran d’accueil.','On iPhone or iPad, open the site in Safari, tap Share and choose Add to Home Screen.'],
   'En Android o computadora, abre el menú del navegador y busca Instalar aplicación o Añadir a pantalla de inicio.':['Sou Android oswa òdinatè, ouvri meni navigatè a epi chèche Enstale aplikasyon oswa Ajoute sou ekran akèy.','Sur Android ou ordinateur, ouvrez le menu du navigateur et cherchez Installer l’application ou Ajouter à l’écran d’accueil.','On Android or a computer, open the browser menu and look for Install app or Add to Home Screen.'],

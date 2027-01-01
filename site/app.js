@@ -166,8 +166,9 @@ function sellerView() {
     body.append(row);
   }
 }
-function productEditor(existing) {
-  const body = modal(existing ? 'Editar producto' : 'Agregar producto');
+function productEditor(existing, publicRequest = false) {
+  const body = modal(publicRequest ? 'Publicar producto' : existing ? 'Editar producto' : 'Agregar producto');
+  if (publicRequest) body.append(el('p', 'No necesitas crear una cuenta. Envía tu anuncio al administrador para que lo publique en el catálogo.', 'muted'));
   const form = el('form', undefined, 'stack');
   function field(label, input) {
     const wrap = el('label', label); wrap.append(input); form.append(wrap); return input;
@@ -201,9 +202,15 @@ function productEditor(existing) {
   if (existing) categoryInput.value = existing.category;
   field('Categoría', categoryInput);
   const city = input('Ciudad', existing?.city || sellerProfile?.city, 80);
+  let sellerName, sellerPhone;
+  if (publicRequest) {
+    sellerName = input('Nombre del vendedor o negocio', sellerProfile?.name, 80);
+    sellerPhone = input('WhatsApp del vendedor, con código de país', '', 25, 'tel');
+    sellerPhone.placeholder = '+1 809 000 0000';
+  }
   const description = el('textarea'); description.required = true; description.maxLength = 1000; description.value = existing?.description || '';
   field('Descripción', description);
-  const submit = el('button', 'Guardar producto', 'primary'); submit.type = 'submit';
+  const submit = el('button', publicRequest ? 'Preparar anuncio' : 'Guardar producto', 'primary'); submit.type = 'submit';
   form.append(submit, btn('Volver', sellerView, 'mini'), status);
   form.addEventListener('submit', async event => {
     event.preventDefault(); submit.disabled = true;
@@ -211,6 +218,14 @@ function productEditor(existing) {
       await photoReady;
       if (!photoData) throw new Error('Selecciona una foto válida.');
       if (!title.value.trim() || !city.value.trim() || !description.value.trim()) throw new Error('Completa los datos del producto.');
+      if (publicRequest) {
+        const phone = sellerPhone.value.replace(/[^0-9]/g, '');
+        if (!sellerName.value.trim() || !/^[1-9][0-9]{7,14}$/.test(phone)) throw new Error('Revisa el nombre y el WhatsApp con código de país.');
+        const listing = { title: title.value.trim(), price: Number(price.value), stock: Number(stock.value),
+          category: categoryInput.value, city: city.value.trim(), description: description.value.trim(),
+          seller: sellerName.value.trim(), sellerWhatsapp: phone, photo: photoData };
+        listingShare(listing); return;
+      }
       const p = { id: existing?.id || 'local-' + crypto.randomUUID(), title: title.value.trim(), price: Number(price.value),
         stock: Number(stock.value), category: categoryInput.value, city: city.value.trim(), description: description.value.trim(),
         seller: sellerProfile?.name || 'NOVA CARE RD V2', photo: photoData };
@@ -221,6 +236,31 @@ function productEditor(existing) {
     finally { submit.disabled = false; }
   });
   body.append(form);
+}
+function listingShare(listing) {
+  const body = modal('Enviar anuncio para publicar');
+  const text = 'Solicitud de publicación · NOVA CARE RD V2\nProducto: ' + listing.title +
+    '\nPrecio: ' + money(listing.price) + '\nCantidad: ' + listing.stock + '\nCategoría: ' + listing.category +
+    '\nCiudad: ' + listing.city + '\nVendedor: ' + listing.seller + '\nWhatsApp público: +' + listing.sellerWhatsapp +
+    '\nDescripción: ' + listing.description;
+  const photo = el('img'); photo.src = listing.photo; photo.alt = listing.title; photo.style.width = '100%';
+  body.append(photo, el('p', 'El administrador recibirá estos datos. El número indicado se mostrará como contacto del anuncio cuando se publique.', 'muted'));
+  const summary = el('textarea'); summary.readOnly = true; summary.value = text; summary.style.width = '100%'; summary.style.minHeight = '180px';
+  body.append(summary);
+  const file = new File([Uint8Array.from(atob(listing.photo.split(',')[1]), c => c.charCodeAt(0))], 'producto.jpg', { type: 'image/jpeg' });
+  if (navigator.canShare?.({ files: [file] })) {
+    body.append(btn('Compartir anuncio y foto', async () => {
+      try { await navigator.share({ title: 'NOVA CARE RD V2', text, files: [file] }); } catch {}
+    }, 'primary'));
+  }
+  const download = el('a', 'Descargar foto', 'payLink');
+  download.href = listing.photo; download.download = 'producto.jpg'; body.append(download);
+  if (/^[1-9][0-9]{7,14}$/.test(business.whatsapp)) {
+    const link = el('a', 'Enviar al administrador por WhatsApp', 'payLink');
+    link.href = 'https://wa.me/' + business.whatsapp + '?text=' + encodeURIComponent(text);
+    body.append(link, el('p', 'Adjunta la foto al mensaje de WhatsApp si no la compartiste.', 'muted'));
+  }
+  body.append(btn('Volver', () => productEditor(undefined, true), 'mini'));
 }
 if (/^[1-9][0-9]{7,14}$/.test(business.whatsapp)) {
   const contact = $('whatsappContact');
@@ -345,6 +385,12 @@ function details(p) {
   }, 'primary');
   if (limit(p) < 1) add.disabled = true;
   box.append(image,el('div',money(p.price),'price'),el('p',p.description),add);
+  const phone = p.sellerWhatsapp || business.whatsapp;
+  if (/^[1-9][0-9]{7,14}$/.test(phone)) {
+    const contact = el('a', p.sellerWhatsapp ? 'Contactar al vendedor por WhatsApp' : 'Consultar a NOVA CARE por WhatsApp', 'payLink');
+    contact.href = 'https://wa.me/' + phone + '?text=' + encodeURIComponent('Hola, quiero consultar sobre ' + p.title + '.');
+    box.append(contact);
+  }
   if (p.stock == null) box.append(el('p','Disponibilidad por confirmar. Ilustración de referencia.','muted'));
   for (const [label, url] of [['Pagar con PayPal', p.paypalLink || p.paymentLink], ['Pagar con tarjeta', p.cardLink]]) {
     if (!url || (p.stock != null && p.stock < 1)) continue;
@@ -443,6 +489,7 @@ $('close').addEventListener('click', () => $('dialog').close());
 $('cartButton').addEventListener('click', cartView);
 $('historyButton').addEventListener('click', requestHistory);
 $('sellerButton').addEventListener('click', sellerView);
+$('publishButton').addEventListener('click', () => productEditor(undefined, true));
 $('profileButton').addEventListener('click', profileView);
 $('vendorsButton').addEventListener('click', publicVendors);
 $('favoritesButton').addEventListener('click', () => {

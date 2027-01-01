@@ -490,6 +490,35 @@ $('cartButton').addEventListener('click', cartView);
 $('historyButton').addEventListener('click', requestHistory);
 $('sellerButton').addEventListener('click', sellerView);
 $('publishButton').addEventListener('click', () => productEditor(undefined, true));
+$('advertiseButton').addEventListener('click', () => {
+  const body = modal('Solicitar publicidad');
+  body.append(el('p', 'Prepara una solicitud de publicidad para NOVA CARE RD V2.', 'muted'));
+  const form = el('form', undefined, 'stack');
+  function adField(label, multiline, max) {
+    const wrap = el('label', label);
+    const field = el(multiline ? 'textarea' : 'input');
+    field.required = true; field.maxLength = max;
+    wrap.append(field); form.append(wrap); return field;
+  }
+  const name = adField('Nombre del negocio', false, 80);
+  const description = adField('¿Qué quieres anunciar?', true, 1000);
+  const submit = el('button', 'Preparar solicitud', 'primary'); submit.type = 'submit';
+  const result = el('div'); form.append(submit, result);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!name.value.trim() || !description.value.trim()) return;
+    const message = 'Hola, quiero solicitar publicidad en NOVA CARE RD V2.\nNegocio: ' +
+      name.value.trim() + '\nAnuncio: ' + description.value.trim();
+    if (!/^[1-9][0-9]{7,14}$/.test(business.whatsapp)) {
+      result.replaceChildren(el('p', 'El contacto de WhatsApp no está disponible.')); return;
+    }
+    const link = el('a', 'Enviar por WhatsApp', 'payLink');
+    link.href = 'https://wa.me/' + business.whatsapp + '?text=' + encodeURIComponent(message);
+    result.replaceChildren(link);
+  });
+  form.addEventListener('input', () => result.replaceChildren());
+  body.append(form);
+});
 $('profileButton').addEventListener('click', profileView);
 $('vendorsButton').addEventListener('click', publicVendors);
 $('favoritesButton').addEventListener('click', () => {

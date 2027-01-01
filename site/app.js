@@ -42,9 +42,9 @@ function displaySettingsView() {
     displaySettings = { theme: theme.value, textSize: size.value, language: language.value }; applyDisplaySettings();
     try {
       localStorage.setItem('nova-display-settings', JSON.stringify(displaySettings));
-      status.textContent = 'Preferencias guardadas en este navegador.';
+      status.textContent = t('Preferencias guardadas en este navegador.');
       if (languageChanged) location.reload();
-    } catch { status.textContent = 'Preferencias aplicadas para esta visita.'; }
+    } catch { status.textContent = t('Preferencias aplicadas para esta visita.'); }
   });
   body.append(form);
 }
@@ -92,13 +92,13 @@ function profileView() {
   form.addEventListener('submit', event => {
     event.preventDefault();
     const profile = { name: name.value.trim(), city: city.value.trim() };
-    if (!profile.name || !profile.city) { status.textContent = 'Completa el nombre y la ciudad.'; return; }
+    if (!profile.name || !profile.city) { status.textContent = t('Completa el nombre y la ciudad.'); return; }
     try {
       localStorage.setItem('nova-seller-profile', JSON.stringify(profile));
       sellerProfile = profile;
-      status.textContent = 'Perfil guardado en este navegador.';
+      status.textContent = t('Perfil guardado en este navegador.');
       body.append(btn('Mis productos', sellerView, 'primary'));
-    } catch { status.textContent = 'No se pudo guardar el perfil.'; }
+    } catch { status.textContent = t('No se pudo guardar el perfil.'); }
   });
   body.append(form);
 }
@@ -239,7 +239,7 @@ function productEditor(existing, publicRequest = false) {
     photoReady = readPhoto(photo.files[0]).then(data => {
       if (version !== photoVersion) return;
       photoData = data; preview.src = data; preview.hidden = false;
-    }).catch(error => { if (version === photoVersion) status.textContent = error.message; });
+    }).catch(error => { if (version === photoVersion) status.textContent = t(error.message); });
   });
   const title = input('Nombre del producto', existing?.title, 100);
   const price = input('Precio en DOP', existing?.price, 12, 'number'); price.min = '0.01'; price.step = '0.01';
@@ -279,7 +279,7 @@ function productEditor(existing, publicRequest = false) {
       await productTransaction('readwrite', store => store.put(p));
       sellerProducts = [p, ...sellerProducts.filter(item => item.id !== p.id)];
       category = 'Todos'; favoritesOnly = false; $('search').value = ''; saveFavorites(); chips(); render(); sellerView();
-    } catch (error) { status.textContent = error.message || 'No se pudo guardar el producto.'; }
+    } catch (error) { status.textContent = t(error.message || 'No se pudo guardar el producto.'); }
     finally { submit.disabled = false; }
   });
   body.append(form);
@@ -402,7 +402,7 @@ function render() {
   const list = allProducts().filter(p => (!selectedSeller || p.seller === selectedSeller) && (!favoritesOnly || favorites.has(p.id)) && (category === 'Todos' || p.category === category) && normalize([p.title,p.city,p.seller,p.description,p.category].join(' ')).includes(query));
   if ($('sort').value === 'low') list.sort((a,b) => a.price-b.price);
   if ($('sort').value === 'high') list.sort((a,b) => b.price-a.price);
-  $('results').textContent = list.length + ' productos';
+  $('results').textContent = list.length + ' ' + t('Productos').toLowerCase();
   const sellerFilter = $('sellerFilter');
   sellerFilter.hidden = !selectedSeller;
   sellerFilter.replaceChildren();
@@ -441,7 +441,7 @@ function details(p) {
   if (p.stock == null) box.append(el('p','Disponibilidad por confirmar. Ilustración de referencia.','muted'));
   for (const [label, url] of [['Pagar con PayPal', p.paypalLink || p.paymentLink], ['Pagar con tarjeta', p.cardLink]]) {
     if (!url || (p.stock != null && p.stock < 1)) continue;
-    const link = el('a', label + (p.paypalPrice && label === 'Pagar con PayPal' ? ' · US$' + p.paypalPrice.toFixed(2) : ''), 'payLink'); link.href = url;
+    const link = el('a', t(label) + (p.paypalPrice && label === 'Pagar con PayPal' ? ' · US$' + p.paypalPrice.toFixed(2) : ''), 'payLink'); link.href = url;
     box.append(link);
   }
   body.append(box);
@@ -493,13 +493,13 @@ function cartView() {
     destination.addEventListener('change', () => {
       const abroad = destination.value === 'Exterior';
       country.parentElement.hidden = !abroad; country.required = abroad;
-      destinationNote.textContent = abroad ? 'El vendedor debe confirmar disponibilidad, envío y total antes del pago.' : '';
+      destinationNote.textContent = abroad ? t('El vendedor debe confirmar disponibilidad, envío y total antes del pago.') : '';
     });
     addField('Nombre para la entrega', 'customer', true, false, 80);
     const address = addField('Dirección y ciudad', 'address', true, true, 250);
     destination.addEventListener('change', () => {
       address.required = destination.value === 'RD';
-      address.parentElement.firstChild.textContent = destination.value === 'RD' ? 'Dirección y ciudad' : 'Ciudad o zona (opcional)';
+      address.parentElement.firstChild.textContent = t(destination.value === 'RD' ? 'Dirección y ciudad' : 'Ciudad o zona (opcional)');
     });
     addField('Notas de entrega (opcional)', 'notes', false, true, 300);
     const prepare = el('button', 'Preparar mensaje de WhatsApp', 'primary'); prepare.type = 'submit';
@@ -587,7 +587,7 @@ $('favoritesButton').addEventListener('click', () => {
   favoritesOnly = !favoritesOnly;
   if (favoritesOnly) { category = 'Todos'; $('search').value = ''; chips(); }
   saveFavorites(); render();
-  $('results').textContent += favoritesOnly ? ' · Favoritos' : '';
+  $('results').textContent += favoritesOnly ? ' · ' + t('Favoritos') : '';
 });
 $('search').addEventListener('input', render);
 $('sort').addEventListener('change', render);

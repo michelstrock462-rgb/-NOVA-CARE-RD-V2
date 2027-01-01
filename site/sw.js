@@ -1,4 +1,4 @@
-const CACHE = 'nova-care-app-v2';
+const CACHE = 'nova-care-app-v3';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './products.js', './settings.js', './languages.js',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   ...['computer','headphones','lamp','shoes','watch','speaker','chair'].map(name => './images/' + name + '.svg')];

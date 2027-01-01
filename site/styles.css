@@ -37,3 +37,14 @@
 .adPlatforms input{width:18px;height:18px}
 .advertiseHero{display:block;margin-top:18px;background:#b64220;color:#fff;border-color:#b64220;max-width:100%;text-align:left}
 .advertiseHero:hover{background:#963619}
+:root{color-scheme:light;--page:light-dark(#f5f7fb,#142033);--surface:light-dark(#fff,#202e43);--ink:light-dark(#182335,#eef4ff);--muted:light-dark(#52647b,#c1cde0);--border:light-dark(#dce4ef,#40536d);--hero:light-dark(#eaf4ff,#253b57)}
+:root[data-theme="dark"]{color-scheme:dark}
+:root[data-theme="system"]{color-scheme:light dark}
+:root[data-text-size="large"]{font-size:118%}
+:root,body{background:var(--page);color:var(--ink)}
+.top,.card,dialog,button,select,input,textarea,.search,.card img{background-color:var(--surface);color:var(--ink);border-color:var(--border)}
+.hero{background:var(--hero);border-color:var(--border);border-left-color:#f2764b}
+.hero p,.muted,#results,.sort,footer,.brand small{color:var(--muted)}
+.brand,.search span,.price,.eyebrow,.cardBody .tag{color:light-dark(#1459b8,#9bc5ff)}
+.primary,.payLink{background:#1764dc;color:#fff;border-color:#1764dc}
+.advertiseHero{background:#b64220;color:#fff;border-color:#b64220}

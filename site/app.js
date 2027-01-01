@@ -1,6 +1,43 @@
 import { products, categories } from './products.js';
 import { business } from './settings.js';
 const $ = id => document.getElementById(id);
+let displaySettings = { theme: 'light', textSize: 'normal' };
+try {
+  const saved = JSON.parse(localStorage.getItem('nova-display-settings') || '{}');
+  if (['light', 'dark', 'system'].includes(saved.theme)) displaySettings.theme = saved.theme;
+  if (['normal', 'large'].includes(saved.textSize)) displaySettings.textSize = saved.textSize;
+} catch {}
+function applyDisplaySettings() {
+  document.documentElement.dataset.theme = displaySettings.theme;
+  document.documentElement.dataset.textSize = displaySettings.textSize;
+}
+applyDisplaySettings();
+function displaySettingsView() {
+  const body = modal('Configuración');
+  const form = el('form', undefined, 'stack');
+  function selectSetting(label, values, current) {
+    const wrap = el('label', label);
+    const select = el('select');
+    for (const [value, text] of values) {
+      const option = el('option', text); option.value = value; select.append(option);
+    }
+    select.value = current; wrap.append(select); form.append(wrap); return select;
+  }
+  const theme = selectSetting('Apariencia', [['light','Clara'],['dark','Oscura'],['system','Según el dispositivo']], displaySettings.theme);
+  const size = selectSetting('Tamaño del texto', [['normal','Normal'],['large','Grande']], displaySettings.textSize);
+  const saveButton = el('button', 'Guardar preferencias', 'primary'); saveButton.type = 'submit';
+  const status = el('p', '', 'muted');
+  form.append(saveButton, status);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    displaySettings = { theme: theme.value, textSize: size.value }; applyDisplaySettings();
+    try {
+      localStorage.setItem('nova-display-settings', JSON.stringify(displaySettings));
+      status.textContent = 'Preferencias guardadas en este navegador.';
+    } catch { status.textContent = 'Preferencias aplicadas para esta visita.'; }
+  });
+  body.append(form);
+}
 let installPrompt;
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault(); installPrompt = event;
@@ -534,6 +571,7 @@ $('advertiseButton').addEventListener('click', () => {
 });
 $('profileButton').addEventListener('click', profileView);
 $('vendorsButton').addEventListener('click', publicVendors);
+$('settingsButton').addEventListener('click', displaySettingsView);
 $('favoritesButton').addEventListener('click', () => {
   selectedSeller = '';
   favoritesOnly = !favoritesOnly;

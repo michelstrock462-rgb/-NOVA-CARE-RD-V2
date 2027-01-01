@@ -502,13 +502,26 @@ $('advertiseButton').addEventListener('click', () => {
   }
   const name = adField('Nombre del negocio', false, 80);
   const description = adField('¿Qué quieres anunciar?', true, 1000);
+  const platforms = el('fieldset', undefined, 'adPlatforms');
+  platforms.append(el('legend', 'Plataformas para la publicidad'));
+  const choices = [];
+  for (const platform of ['Facebook', 'TikTok', 'YouTube', 'Instagram', 'Google Play Store']) {
+    const label = el('label');
+    const checkbox = el('input'); checkbox.type = 'checkbox'; checkbox.value = platform;
+    label.append(checkbox, document.createTextNode(platform)); platforms.append(label); choices.push(checkbox);
+  }
+  form.append(platforms);
+  const platformNote = el('p', 'Google Play Store requiere una aplicación publicada para promocionar su ficha.', 'muted');
+  form.append(platformNote);
   const submit = el('button', 'Preparar solicitud', 'primary'); submit.type = 'submit';
   const result = el('div'); form.append(submit, result);
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (!name.value.trim() || !description.value.trim()) return;
+    const selected = choices.filter(choice => choice.checked).map(choice => choice.value);
+    if (!selected.length) { result.replaceChildren(el('p', 'Selecciona al menos una plataforma.')); return; }
     const message = 'Hola, quiero solicitar publicidad en NOVA CARE RD V2.\nNegocio: ' +
-      name.value.trim() + '\nAnuncio: ' + description.value.trim();
+      name.value.trim() + '\nAnuncio: ' + description.value.trim() + '\nPlataformas: ' + selected.join(', ');
     if (!/^[1-9][0-9]{7,14}$/.test(business.whatsapp)) {
       result.replaceChildren(el('p', 'El contacto de WhatsApp no está disponible.')); return;
     }

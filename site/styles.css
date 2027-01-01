@@ -48,3 +48,5 @@
 .brand,.search span,.price,.eyebrow,.cardBody .tag{color:light-dark(#1459b8,#9bc5ff)}
 .primary,.payLink{background:#1764dc;color:#fff;border-color:#1764dc}
 .advertiseHero{background:#b64220;color:#fff;border-color:#b64220}
+.languagePicker{display:inline-flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:18px;padding:10px 14px;background:var(--surface);color:var(--ink);border:2px solid #1764dc;border-radius:12px;font-weight:750}
+.languagePicker select{font-weight:650;min-width:145px}

@@ -11,6 +11,12 @@ try {
 } catch {}
 const t = text => typeof text === 'string' ? translate(text, displaySettings.language) : text;
 document.documentElement.lang = displaySettings.language;
+$('quickLanguage').value = displaySettings.language;
+$('quickLanguage').addEventListener('change', event => {
+  displaySettings.language = event.target.value;
+  try { localStorage.setItem('nova-display-settings', JSON.stringify(displaySettings)); } catch {}
+  location.reload();
+});
 document.querySelectorAll('[data-i18n]').forEach(node => { node.textContent = t(node.textContent); });
 $('search').placeholder = t($('search').placeholder);
 $('close').textContent = t($('close').textContent);
